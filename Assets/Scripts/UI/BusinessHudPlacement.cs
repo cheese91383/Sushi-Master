@@ -1,10 +1,12 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 [DefaultExecutionOrder(100)]
 [RequireComponent(typeof(Canvas))]
 public sealed class BusinessHudPlacement : MonoBehaviour
 {
     [SerializeField, Min(0.1f)] private float viewDistance = 0.9f;
+    [SerializeField, FormerlySerializedAs("reopenPrompt")] private RectTransform businessPrompt;
 
     private static readonly Vector2 ViewportSize = new Vector2(0.21f, 0.17f);
     private static readonly Vector2 ViewportMargin = new Vector2(0.025f, 0.045f);
@@ -40,5 +42,8 @@ public sealed class BusinessHudPlacement : MonoBehaviour
         hudRect.SetPositionAndRotation(camera.ViewportToWorldPoint(center), camera.transform.rotation);
         float parentScale = hudRect.parent == null ? 1f : hudRect.parent.lossyScale.x;
         hudRect.localScale = Vector3.one * (scale / parentScale);
+
+        if (businessPrompt != null && businessPrompt.gameObject.activeSelf)
+            businessPrompt.position = camera.ViewportToWorldPoint(new Vector3(0.5f, 0.09f, distance));
     }
 }

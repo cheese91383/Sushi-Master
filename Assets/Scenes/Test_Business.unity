@@ -1033,6 +1033,7 @@ MonoBehaviour:
   intro: {fileID: 330585549}
   chefView: {fileID: 1416506934}
   firstPersonHud: {fileID: 7158746704022981815}
+  openingCanvas: {fileID: 522957723}
 --- !u!1 &331659140
 GameObject:
   m_ObjectHideFlags: 0
@@ -2405,6 +2406,7 @@ MonoBehaviour:
   - {fileID: 1408577164}
   - {fileID: 370569235}
   - {fileID: 1694164730}
+  businessClock: {fileID: 666066589}
 --- !u!114 &1382924346
 MonoBehaviour:
   m_ObjectHideFlags: 0
