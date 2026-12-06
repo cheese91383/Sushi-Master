@@ -14,24 +14,60 @@ public class LevelManager : MonoBehaviour
     public Transform entrance;
     public Transform[] lineSpots;                    // 0 = 櫃檯前（點餐位），1~3 = 後面排隊
 
+    [SerializeField, Tooltip("Optional business clock shared with the countdown HUD.")]
+    private GameManager businessClock;
+
     public int Spawned { get; private set; }
     public int Finished { get; private set; }
     public int Earned { get; private set; }
     public int MaxPossible { get; private set; }
-    public float TimeLeft { get; private set; }
+    public float TimeLeft => businessClock != null ? businessClock.TimeLeft : standaloneTimeLeft;
 
     readonly List<Customer> line = new List<Customer>();
     float nextSpawnAt;
+    float roundDuration;
+    float standaloneTimeLeft;
     bool running;
 
+    void OnEnable()
+    {
+        if (businessClock == null) return;
+
+        businessClock.OnLevelStart += BeginLevel;
+        businessClock.OnLevelEnd += EndLevel;
+        if (businessClock.State == GameManager.Phase.Open)
+            BeginLevel();
+    }
+
+    void OnDisable()
+    {
+        if (businessClock == null) return;
+
+        businessClock.OnLevelStart -= BeginLevel;
+        businessClock.OnLevelEnd -= EndLevel;
+        EndLevel();
+    }
+
     public void StartLevel()
+    {
+        if (businessClock != null)
+        {
+            businessClock.StartLevel();
+            return;
+        }
+
+        BeginLevel();
+    }
+
+    void BeginLevel()
     {
         if (customerPrefabs == null || customerPrefabs.Length == 0 || entrance == null || lineSpots == null || lineSpots.Length == 0)
         {
             Debug.LogError("LevelManager：請先指定 Customer Prefabs、Entrance、Line Spots");
             return;
         }
-        TimeLeft = timeLimit;
+        if (businessClock == null) standaloneTimeLeft = timeLimit;
+        roundDuration = TimeLeft;
         Spawned = Finished = Earned = MaxPossible = 0;
         running = true;
         ScheduleNext();
@@ -40,24 +76,32 @@ public class LevelManager : MonoBehaviour
     void Update()
     {
         if (!running) return;
-        TimeLeft -= Time.deltaTime;
+        if (businessClock == null)
+            standaloneTimeLeft = Mathf.Max(0f, standaloneTimeLeft - Time.deltaTime);
+
+        if (TimeLeft <= 0f || Finished >= totalCustomers)
+        {
+            if (businessClock != null) businessClock.EndLevel();
+            else EndLevel();
+            return;
+        }
+
         TrySpawn();
-        if (TimeLeft <= 0f || Finished >= totalCustomers) EndLevel();
     }
 
     // 把「到齊的截止時間」剩下的時間，平均分給還沒來的客人
     void ScheduleNext()
     {
         int remaining = Mathf.Max(totalCustomers - Spawned, 1);
-        float elapsed = timeLimit - TimeLeft;
-        float window = Mathf.Max(timeLimit * arriveWithin - elapsed, 1f);
+        float elapsed = roundDuration - TimeLeft;
+        float window = Mathf.Max(roundDuration * arriveWithin - elapsed, 1f);
         nextSpawnAt = elapsed + window / remaining;
     }
 
     void TrySpawn()
     {
         if (Spawned >= totalCustomers) return;
-        if (timeLimit - TimeLeft < nextSpawnAt) return;
+        if (roundDuration - TimeLeft < nextSpawnAt) return;
         if (line.Count >= 1 + maxWaiting) return;    // 隊伍滿了，客人在門外多等，空出位置才進來
         SpawnOne();
         ScheduleNext();
@@ -97,12 +141,26 @@ public class LevelManager : MonoBehaviour
     // 讓排第一位（正在點餐）的客人收到餐
     public void ServeFront(Quality q)
     {
+        if (businessClock != null && !running) return;
         if (line.Count > 0) line[0].Serve(q);
     }
 
     void EndLevel()
     {
+        if (!running) return;
+
         running = false;
+        if (businessClock != null)
+        {
+            foreach (var customer in line)
+            {
+                if (customer == null) continue;
+                customer.gameObject.SetActive(false);
+                Destroy(customer.gameObject);
+            }
+
+            line.Clear();
+        }
         Debug.Log($"結束：賺了 {Earned}，滿分 {MaxPossible}，星級 {Stars()}");
         // 這裡再接結算畫面
     }
