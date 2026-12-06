@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 
+[DefaultExecutionOrder(-10)]
 public sealed class GameManager : MonoBehaviour
 {
     public enum Phase

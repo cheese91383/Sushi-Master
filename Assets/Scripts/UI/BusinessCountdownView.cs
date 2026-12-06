@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 [RequireComponent(typeof(Canvas))]
@@ -9,7 +10,9 @@ public sealed class BusinessCountdownView : MonoBehaviour
     [SerializeField] private Text statusLabel;
     [SerializeField] private Text timeLabel;
     [SerializeField] private Text controlsLabel;
-    [SerializeField, Tooltip("Enable Space and 1 for keyboard testing in this scene.")] private bool useKeyboard;
+    [SerializeField, FormerlySerializedAs("reopenButton")] private Button businessPrompt;
+    [SerializeField, FormerlySerializedAs("reopenButtonLabel")] private Text businessPromptLabel;
+    [SerializeField, Tooltip("Enable test shortcuts (Space without a business prompt, 1 to close early).")] private bool useKeyboard;
     [SerializeField, Tooltip("Optional. Reveal the board when this intro reaches the counter.")] private IntroFlyIn intro;
 
     private Canvas countdownCanvas;
@@ -19,6 +22,8 @@ public sealed class BusinessCountdownView : MonoBehaviour
     private int shownSeconds = -1;
     private GameManager.Phase shownPhase;
     private bool hasDisplay;
+
+    private bool CanInteract => countdownCanvas.enabled && (hudVisibility == null || hudVisibility.alpha > 0f);
 
     private void Awake()
     {
@@ -35,7 +40,7 @@ public sealed class BusinessCountdownView : MonoBehaviour
         if (intro != null)
             countdownCanvas.enabled = false;
 
-        const string characters = "準備營業中打烊開店重新";
+        const string characters = "準備營業中打烊開店重新始";
         string[] fontNames = { "Microsoft JhengHei", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei UI" };
         string[] installedFonts = Font.GetOSInstalledFontNames();
         char[] requiredCharacters = characters.ToCharArray();
@@ -53,6 +58,7 @@ public sealed class BusinessCountdownView : MonoBehaviour
                 useChinese = true;
                 statusLabel.font = displayFont;
                 controlsLabel.font = displayFont;
+                if (businessPromptLabel != null) businessPromptLabel.font = displayFont;
                 return;
             }
 
@@ -61,10 +67,18 @@ public sealed class BusinessCountdownView : MonoBehaviour
         }
     }
 
+    private void OpenBusiness()
+    {
+        if (CanInteract)
+            gameManager.StartLevel();
+    }
+
     private void OnEnable()
     {
         if (intro != null)
             intro.onArrived.AddListener(Reveal);
+        if (businessPrompt != null)
+            businessPrompt.onClick.AddListener(OpenBusiness);
 
         Refresh();
     }
@@ -73,6 +87,8 @@ public sealed class BusinessCountdownView : MonoBehaviour
     {
         if (intro != null)
             intro.onArrived.RemoveListener(Reveal);
+        if (businessPrompt != null)
+            businessPrompt.onClick.RemoveListener(OpenBusiness);
     }
 
     private void OnDestroy()
@@ -84,13 +100,20 @@ public sealed class BusinessCountdownView : MonoBehaviour
     private void Update()
     {
         var keyboard = Keyboard.current;
-        if (useKeyboard && countdownCanvas.enabled && (hudVisibility == null || hudVisibility.alpha > 0f) && keyboard != null)
-        {
-            if (keyboard.spaceKey.wasPressedThisFrame)
-                gameManager.StartLevel();
-            if (keyboard.digit1Key.wasPressedThisFrame)
-                gameManager.EndLevel();
-        }
+        if (!CanInteract || keyboard == null)
+            return;
+
+        if (businessPrompt != null && gameManager.State != GameManager.Phase.Open
+            && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
+            OpenBusiness();
+
+        if (!useKeyboard)
+            return;
+
+        if (businessPrompt == null && keyboard.spaceKey.wasPressedThisFrame)
+            OpenBusiness();
+        if (keyboard.digit1Key.wasPressedThisFrame)
+            gameManager.EndLevel();
     }
 
     private void LateUpdate()
@@ -134,6 +157,17 @@ public sealed class BusinessCountdownView : MonoBehaviour
                 break;
         }
 
-        controlsLabel.enabled = useKeyboard;
+        if (businessPrompt != null)
+        {
+            bool canOpen = phase != GameManager.Phase.Open;
+            businessPrompt.gameObject.SetActive(canOpen);
+            if (canOpen && businessPromptLabel != null)
+                businessPromptLabel.text = phase == GameManager.Phase.Closed
+                    ? (useChinese ? "重新開店" : "Reopen")
+                    : (useChinese ? "開始營業" : "Open for business");
+        }
+
+        controlsLabel.enabled = useKeyboard && (businessPrompt == null || phase == GameManager.Phase.Open);
+
     }
 }
