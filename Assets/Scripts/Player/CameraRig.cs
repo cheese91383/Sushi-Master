@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 // 掛在 Main Camera 上。
 // 流程：開場（第三人稱，從門外看店）→ 進店後切到各「站位」的第一人稱視角。
 // 站位 0 = 左邊切魚、1 = 中間握壽司、2 = 右邊倒茶（順序自己決定）。
-// 操作：Tab = 開場 → 進店；Q / E 或 左右方向鍵 = 換站位；滑鼠 = 在站位上小幅度轉頭（站位的視角範圍有限制）。
+// 操作：Tab = 開場 → 進店；Q / E 或 左右方向鍵 = 換站位；滑鼠 或 手把右搖桿 = 在站位上小幅度轉頭（站位的視角範圍有限制）。
 public class CameraRig : MonoBehaviour
 {
     [Header("位置（都是場景裡的空物件，藍色箭頭 = 鏡頭朝向）")]
@@ -18,6 +18,7 @@ public class CameraRig : MonoBehaviour
     [Header("轉頭（第一人稱）")]
     public bool lookEnabled = true;
     public float lookSpeed = 0.1f;
+    public float stickLookSpeed = 120f;   // 手把右搖桿：推到底每秒轉幾度
     public float maxYaw = 70f;            // 左右最多轉幾度
     public float maxPitch = 45f;          // 上下最多轉幾度
 
@@ -96,11 +97,13 @@ public class CameraRig : MonoBehaviour
     {
         if (goal == null) return;
 
-        if (lookEnabled && Current >= 0 && !IsMoving && Mouse.current != null)
+        if (lookEnabled && Current >= 0 && !IsMoving)
         {
-            Vector2 d = Mouse.current.delta.ReadValue();
-            yaw = Mathf.Clamp(yaw + d.x * lookSpeed, -maxYaw, maxYaw);
-            pitch = Mathf.Clamp(pitch - d.y * lookSpeed, -maxPitch, maxPitch);
+            Vector2 d = Vector2.zero;
+            if (Mouse.current != null) d += Mouse.current.delta.ReadValue() * lookSpeed;
+            if (Gamepad.current != null) d += Gamepad.current.rightStick.ReadValue() * stickLookSpeed * Time.deltaTime;   // 右搖桿轉頭
+            yaw = Mathf.Clamp(yaw + d.x, -maxYaw, maxYaw);
+            pitch = Mathf.Clamp(pitch - d.y, -maxPitch, maxPitch);
         }
 
         Quaternion target = goal.rotation * Quaternion.Euler(pitch, yaw, 0f);
