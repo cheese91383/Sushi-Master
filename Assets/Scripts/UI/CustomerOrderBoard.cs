@@ -12,8 +12,9 @@ public sealed class CustomerOrderBoard : MonoBehaviour
     private float viewOffset;
 
     private const float BoardWidth = 390f;
-    private const float FullHeight = 166f;
+    private const float FullHeight = 212f;
     private const float CompactHeight = 121f;
+    private const float TestFeedbackHeight = 39f;
 
     private static readonly Color32 TextColor = new Color32(255, 246, 232, 255);
     private static readonly Color32 PatienceHigh = new Color32(149, 225, 174, 255);
@@ -23,13 +24,16 @@ public sealed class CustomerOrderBoard : MonoBehaviour
     private CustomerManager customers;
     private Canvas board;
     private Text dishLabel;
-    private RectTransform condimentsRow;
+    private RectTransform orderOptions;
     private RectTransform patienceRow;
     private Image wasabiChip;
     private Image soyChip;
+    private Image teaChip;
     private Text wasabiLabel;
     private Text soyLabel;
+    private Text teaLabel;
     private Text timeLabel;
+    private Text testFeedback;
     private Image patienceFill;
     private Font localFont;
     private Customer shownCustomer;
@@ -40,7 +44,7 @@ public sealed class CustomerOrderBoard : MonoBehaviour
     private void Awake()
     {
         customers = GetComponent<CustomerManager>();
-        localFont = FindTraditionalChineseFont("鮭鮪魚玉子蝦花枝鰻壽司生片茶芥末醬油加不耐心秒");
+        localFont = FindTraditionalChineseFont("鮭鮪魚玉子蝦花枝鰻壽司生片茶芥末醬油加不要耐心秒放交餐已完美普通錯失敗");
         BuildBoard(localFont != null ? localFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
     }
 
@@ -109,24 +113,40 @@ public sealed class CustomerOrderBoard : MonoBehaviour
         dishLabel.text = DishName(order, chinese);
 
         bool isSushi = order.type == OrderType.Sushi;
-        condimentsRow.gameObject.SetActive(isSushi);
-        ((RectTransform)board.transform).sizeDelta = new Vector2(BoardWidth, isSushi ? FullHeight : CompactHeight);
-        patienceRow.anchoredPosition = new Vector2(18f, isSushi ? -119f : -74f);
+        orderOptions.gameObject.SetActive(isSushi);
+        LayoutBoard(isSushi);
+        patienceRow.anchoredPosition = new Vector2(18f, isSushi ? -165f : -74f);
         if (isSushi)
         {
-            ShowCondiment(wasabiChip, wasabiLabel, chinese ? "芥末" : "Wasabi", order.wantsWasabi, chinese);
-            ShowCondiment(soyChip, soyLabel, chinese ? "醬油" : "Soy", order.wantsSoy, chinese);
+            string add = chinese ? "加" : "Yes";
+            string omit = chinese ? "不加" : "No";
+            ShowOption(wasabiChip, wasabiLabel, chinese ? "芥末" : "Wasabi", order.wantsWasabi, add, omit);
+            ShowOption(soyChip, soyLabel, chinese ? "醬油" : "Soy", order.wantsSoy, add, omit);
+            ShowOption(teaChip, teaLabel, chinese ? "茶" : "Tea", order.wantsTea, chinese ? "要" : "Yes", chinese ? "不要" : "No");
         }
 
         shownSeconds = -1;
     }
 
-    private static void ShowCondiment(Image chip, Text label, string name, bool add, bool chinese)
+    internal void SetTestFeedback(string chinese, string english)
     {
-        string choice = chinese ? (add ? "加" : "不加") : (add ? "Yes" : "No");
-        label.text = $"{name}  {choice}";
-        label.color = add ? new Color32(47, 30, 20, 255) : TextColor;
-        chip.color = add ? new Color32(255, 212, 141, 255) : new Color32(67, 56, 61, 255);
+        testFeedback.text = localFont != null ? chinese : english;
+        testFeedback.enabled = testFeedback.text.Length > 0;
+        LayoutBoard(shownOrder?.type == OrderType.Sushi);
+    }
+
+    private void LayoutBoard(bool isSushi)
+    {
+        float height = isSushi ? FullHeight : CompactHeight;
+        testFeedback.rectTransform.anchoredPosition = new Vector2(18f, -height + 7f);
+        ((RectTransform)board.transform).sizeDelta = new Vector2(BoardWidth, height + (testFeedback.enabled ? TestFeedbackHeight : 0f));
+    }
+
+    private static void ShowOption(Image chip, Text label, string name, bool selected, string yes, string no)
+    {
+        label.text = $"{name}  {(selected ? yes : no)}";
+        label.color = selected ? new Color32(47, 30, 20, 255) : TextColor;
+        chip.color = selected ? new Color32(255, 212, 141, 255) : new Color32(67, 56, 61, 255);
     }
 
     private void UpdatePatience(Customer customer)
@@ -155,15 +175,17 @@ public sealed class CustomerOrderBoard : MonoBehaviour
         dishLabel = AddText(rect, "Dish", font, new Rect(18f, 10f, 354f, 51f), 42, TextColor);
         dishLabel.fontStyle = FontStyle.Bold;
 
-        condimentsRow = AddGroup(rect, "Condiments", new Rect(18f, 65f, 354f, 41f));
-        wasabiChip = AddImage(condimentsRow, "Wasabi", new Rect(0f, 0f, 172f, 41f), Color.white);
-        soyChip = AddImage(condimentsRow, "Soy", new Rect(182f, 0f, 172f, 41f), Color.white);
+        orderOptions = AddGroup(rect, "Order Options", new Rect(18f, 65f, 354f, 87f));
+        wasabiChip = AddImage(orderOptions, "Wasabi", new Rect(0f, 0f, 172f, 41f), Color.white);
+        soyChip = AddImage(orderOptions, "Soy", new Rect(182f, 0f, 172f, 41f), Color.white);
+        teaChip = AddImage(orderOptions, "Tea", new Rect(0f, 48f, 354f, 39f), Color.white);
         wasabiLabel = AddText(wasabiChip.rectTransform, "Choice", font, new Rect(0f, 0f, 172f, 41f), 26, TextColor);
         soyLabel = AddText(soyChip.rectTransform, "Choice", font, new Rect(0f, 0f, 172f, 41f), 26, TextColor);
-        wasabiLabel.alignment = soyLabel.alignment = TextAnchor.MiddleCenter;
-        wasabiLabel.fontStyle = soyLabel.fontStyle = FontStyle.Bold;
+        teaLabel = AddText(teaChip.rectTransform, "Choice", font, new Rect(0f, 0f, 354f, 39f), 26, TextColor);
+        wasabiLabel.alignment = soyLabel.alignment = teaLabel.alignment = TextAnchor.MiddleCenter;
+        wasabiLabel.fontStyle = soyLabel.fontStyle = teaLabel.fontStyle = FontStyle.Bold;
 
-        patienceRow = AddGroup(rect, "Patience", new Rect(18f, 119f, 354f, 32f));
+        patienceRow = AddGroup(rect, "Patience", new Rect(18f, 165f, 354f, 32f));
         var caption = AddText(patienceRow, "Label", font, new Rect(0f, 0f, 84f, 32f), 22, TextColor);
         caption.text = localFont != null ? "耐心" : "Patience";
         timeLabel = AddText(patienceRow, "Seconds", font, new Rect(279f, 0f, 75f, 32f), 24, TextColor);
@@ -176,6 +198,11 @@ public sealed class CustomerOrderBoard : MonoBehaviour
         patienceFill.rectTransform.anchorMax = Vector2.one;
         patienceFill.rectTransform.offsetMin = Vector2.zero;
         patienceFill.rectTransform.offsetMax = Vector2.zero;
+
+        testFeedback = AddText(rect, "Test Feedback", font, new Rect(18f, FullHeight - 7f, 354f, 34f), 21, PatienceHigh);
+        testFeedback.alignment = TextAnchor.MiddleCenter;
+        testFeedback.fontStyle = FontStyle.Bold;
+        testFeedback.enabled = false;
     }
 
     private static RectTransform AddGroup(RectTransform parent, string name, Rect bounds)

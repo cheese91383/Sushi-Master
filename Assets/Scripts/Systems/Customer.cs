@@ -44,12 +44,13 @@ public class Customer : MonoBehaviour
         state = active ? CustomerState.Ordering : CustomerState.InLine;
     }
 
-    // 三個關卡做完以後呼叫這個，告訴它品質
-    public void Serve(Quality q)
+    public void Serve(Quality quality) => Serve(quality, false);
+
+    internal void Serve(Quality quality, bool teaDelivered)
     {
         if (state != CustomerState.Ordering) return;
         state = CustomerState.Leaving;
-        onPaid.Invoke(this, ScoreManager.CalculatePayment(order.price, q));
+        onPaid.Invoke(this, ScoreManager.CalculatePayment(order, quality, teaDelivered));
     }
 
     void LeaveAngry()

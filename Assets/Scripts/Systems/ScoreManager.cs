@@ -54,11 +54,22 @@ public sealed class ScoreManager : MonoBehaviour
             return;
 
         Earned += payment;
-        MaxPossible += customer.order.price;
+        MaxPossible += customer.order.TotalPrice;
         ScoreChanged?.Invoke();
     }
 
-    internal static int CalculatePayment(int price, Quality quality)
+    internal static int CalculatePayment(Order order, Quality quality, bool teaDelivered)
+    {
+        if (!order.wantsTea)
+            return CalculateDishPayment(order.price, quality);
+
+        int total = order.TotalPrice;
+        int sushiShare = Mathf.RoundToInt(total * 0.7f);
+        int teaShare = total - sushiShare;
+        return CalculateDishPayment(sushiShare, quality) + (teaDelivered ? teaShare : 0);
+    }
+
+    private static int CalculateDishPayment(int price, Quality quality)
     {
         return quality switch
         {
