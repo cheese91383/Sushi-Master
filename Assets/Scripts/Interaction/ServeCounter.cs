@@ -4,8 +4,8 @@ using UnityEngine;
 using UnityEngine.Events;
 
 // 掛在上菜區的 SnapSlot 上。東西放上來就組出 ServeResult 送出去，過一下就收走（刪掉）。
-//   有實作 IServable 的東西（壽司 SushiPiece、小遊戲做好的茶 / 生魚片）→ 用它自己的 BuildResult()
-//   單獨一片魚片（Ingredient，不是飯）→ Sashimi（小遊戲還沒做好前的暫時規則）
+//   有實作 IServable 的東西（壽司 SushiPiece、小遊戲做好的茶）→ 用它自己的 BuildResult()
+//   沒有生魚片訂單：單獨一片魚放上來不會送出
 // 有 OrderManager 時，這裡先暫存餐點，玩家確認後才結單。
 [RequireComponent(typeof(SnapSlot))]
 public class ServeCounter : Interactable
@@ -55,9 +55,7 @@ public class ServeCounter : Interactable
         }
         else
         {
-            var ing = g.GetComponent<Ingredient>();
-            if (ing == null || ing.IsRice) return;
-            result = new ServeResult { dish = OrderType.Sashimi, topping = ing.id, quality = Quality.Perfect };
+            return;                                               // 不能上菜的東西（例如單獨一片魚）放上來就只是放著
         }
 
         if (orders != null && !orders.TryStageDish(result))

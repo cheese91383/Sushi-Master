@@ -4,8 +4,10 @@ using UnityEngine;
 [RequireComponent(typeof(Customer))]
 internal sealed class CustomerQueueMovement : MonoBehaviour
 {
+    private static readonly int Walking = Animator.StringToHash("Walking");
     private readonly Queue<Vector3> waypoints = new();
     private Customer customer;
+    private Animator walkingAnimator;
     private Transform destination;
 
     public bool HasArrived => destination != null && waypoints.Count == 0
@@ -14,6 +16,25 @@ internal sealed class CustomerQueueMovement : MonoBehaviour
     private void Awake()
     {
         customer = GetComponent<Customer>();
+        var animator = GetComponentInChildren<Animator>();
+        if (animator == null || animator.runtimeAnimatorController == null)
+            return;
+
+        foreach (var parameter in animator.parameters)
+        {
+            if (parameter.nameHash != Walking || parameter.type != AnimatorControllerParameterType.Bool)
+                continue;
+
+            // Waypoints drive the customer's position and rotation.
+            animator.applyRootMotion = false;
+            walkingAnimator = animator;
+            break;
+        }
+    }
+
+    private void OnDisable()
+    {
+        SetWalking(false);
     }
 
     public void FollowRoute(Transform target, params Vector3[] via)
@@ -33,7 +54,10 @@ internal sealed class CustomerQueueMovement : MonoBehaviour
     private void Update()
     {
         if (destination == null)
+        {
+            SetWalking(false);
             return;
+        }
 
         Vector3 position = transform.position;
         var nextPoint = waypoints.Count > 0 ? waypoints.Peek() : destination.position;
@@ -44,8 +68,17 @@ internal sealed class CustomerQueueMovement : MonoBehaviour
             : destination.rotation;
 
         transform.rotation = Quaternion.RotateTowards(transform.rotation, heading, 540f * Time.deltaTime);
-        transform.position = Vector3.MoveTowards(position, nextPoint, customer.moveSpeed * Time.deltaTime);
-        if (waypoints.Count > 0 && transform.position == nextPoint)
+        Vector3 nextPosition = Vector3.MoveTowards(position, nextPoint, customer.moveSpeed * Time.deltaTime);
+        transform.position = nextPosition;
+        SetWalking(nextPosition != position);
+
+        if (waypoints.Count > 0 && nextPosition == nextPoint)
             waypoints.Dequeue();
+    }
+
+    private void SetWalking(bool walking)
+    {
+        if (walkingAnimator != null)
+            walkingAnimator.SetBool(Walking, walking);
     }
 }
