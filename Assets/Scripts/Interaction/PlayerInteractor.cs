@@ -122,7 +122,6 @@ public class PlayerInteractor : MonoBehaviour
 
             if (h.collider.isTrigger)
             {
-                // Trigger 只在乎 SnapSlot，而且只有拿著東西時才會停下來
                 var slot = h.collider.GetComponent<SnapSlot>();
                 if (Held != null && slot != null && slot.CanAccept(Held))
                 {
@@ -130,6 +129,14 @@ public class PlayerInteractor : MonoBehaviour
                     AimPoint = h.point;
                     return;
                 }
+
+                if (Held == null && slot != null && UsableAt(h.collider) is ServeCounter counter)
+                {
+                    HoverInteractable = counter;
+                    AimPoint = h.point;
+                    return;
+                }
+
                 continue;
             }
 

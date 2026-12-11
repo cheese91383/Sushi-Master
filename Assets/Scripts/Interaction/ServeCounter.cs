@@ -4,12 +4,14 @@ using UnityEngine;
 using UnityEngine.Events;
 
 // 掛在上菜區的 SnapSlot 上。東西放上來就組出 ServeResult 送出去，過一下就收走（刪掉）。
-//   有實作 IServable 的東西（壽司 SushiPiece、小遊戲做好的茶 / 生魚片）→ 用它自己的 BuildResult()
+//   有實作 IServable 的東西（壽司 SushiPiece、小遊戲做好的茶）→ 用它自己的 BuildResult()
 //   沒有生魚片訂單：單獨一片魚放上來不會送出
-// OrderManager 訂閱 Served，把上菜結果交給目前點餐的客人。
+// 有 OrderManager 時，這裡先暫存餐點，玩家確認後才結單。
 [RequireComponent(typeof(SnapSlot))]
-public class ServeCounter : MonoBehaviour
+public class ServeCounter : Interactable
 {
+    [SerializeField] private OrderManager orders;
+
     [Tooltip("送出後幾秒把東西收走")]
     public float clearDelay = 1.0f;
 
@@ -22,6 +24,24 @@ public class ServeCounter : MonoBehaviour
     {
         slot = GetComponent<SnapSlot>();
         slot.onPlaced.AddListener(OnPlaced);
+    }
+
+    private void Start()
+    {
+        if (orders == null)
+            orders = FindAnyObjectByType<OrderManager>();
+    }
+
+    public override bool CanUse(PlayerInteractor who) =>
+        base.CanUse(who) && who != null && who.Held == null && orders != null && orders.CanConfirm;
+
+    public override string PromptFor(PlayerInteractor who) =>
+        orders != null && orders.IsTeaMissing ? "確認交餐（未交茶）" : "確認交餐";
+
+    public override void Use(PlayerInteractor who)
+    {
+        if (CanUse(who))
+            orders.TryConfirm();
     }
 
     void OnPlaced(Grabbable g)
@@ -38,11 +58,14 @@ public class ServeCounter : MonoBehaviour
             return;                                               // 不能上菜的東西（例如單獨一片魚）放上來就只是放著
         }
 
-        Debug.Log("上菜：" + result);
+        if (orders != null && !orders.TryStageDish(result))
+            return;
+
+        Debug.Log((orders != null ? "待交餐：" : "上菜：") + result);
         Served?.Invoke(result);
         onServed.Invoke(result);
 
-        g.enabled = false;                                        // 送出後不能再拿
+        g.enabled = false;                                        // 暫存後收走餐點，空出上菜區
         StartCoroutine(ClearLater(g));
     }
 

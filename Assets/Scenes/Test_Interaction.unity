@@ -3393,6 +3393,8 @@ MonoBehaviour:
   acceptTags:
   - rice
   - topping
+  - cup
+  - dish
   attachPoint: {fileID: 0}
   grabWholeStack: 0
   onPlaced:

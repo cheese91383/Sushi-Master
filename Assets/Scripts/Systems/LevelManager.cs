@@ -121,7 +121,7 @@ public class LevelManager : MonoBehaviour
     void OnCustomerPaid(Customer c, int paid)
     {
         Earned += paid;
-        MaxPossible += c.order.price;
+        MaxPossible += c.order.TotalPrice;
         Finished++;
         line.Remove(c);
         Destroy(c.gameObject, 2f);                   // 離開動畫之後再刪
