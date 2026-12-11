@@ -25,6 +25,19 @@ public sealed class CustomerManager : MonoBehaviour
     public int Spawned { get; private set; }
     public int WaitingCount => queue.Count;
     public Customer FrontCustomer => queue.Count > 0 ? queue[0] : null;
+    internal GameManager BusinessClock => businessClock;
+
+    public Customer ActiveCustomer
+    {
+        get
+        {
+            if (!isActiveAndEnabled || businessClock == null || businessClock.State != GameManager.Phase.Open)
+                return null;
+
+            var front = FrontCustomer;
+            return front != null && front.state == CustomerState.Ordering ? front : null;
+        }
+    }
 
     public event Action<Customer> CustomerEnteredQueue;
     public event Action<Customer, int> CustomerLeftQueue;
@@ -92,8 +105,7 @@ public sealed class CustomerManager : MonoBehaviour
 
     public void ServeFront(Quality quality)
     {
-        if (businessClock != null && businessClock.State == GameManager.Phase.Open)
-            FrontCustomer?.Serve(quality);
+        ActiveCustomer?.Serve(quality);
     }
 
     private void SpawnCustomer()
