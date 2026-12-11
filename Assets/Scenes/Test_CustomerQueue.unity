@@ -2104,7 +2104,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 75efa9c6bf8bf1942b99e6c34f3e8b48, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
-  durationSeconds: 10
+  durationSeconds: 60
 --- !u!4 &666066590
 Transform:
   m_ObjectHideFlags: 0
@@ -2432,7 +2432,11 @@ GameObject:
   m_Component:
   - component: {fileID: 1305399025}
   - component: {fileID: 1305399024}
+  - component: {fileID: 1305399026}
+  - component: {fileID: 1305399027}
   - component: {fileID: 1305399023}
+  - component: {fileID: 1305399028}
+  - component: {fileID: 1305399029}
   m_Layer: 0
   m_Name: Customer Queue
   m_TagString: Untagged
@@ -2440,6 +2444,22 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1305399028
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1305399022}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 519f6eed325a4d04bdddad17e653d715, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::CustomerOrderBoard
+  viewCamera: {fileID: 330585545}
+  headClearance: 0.1
+  worldScale: 0.0043
+  viewOffset: 2.75
 --- !u!114 &1305399023
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2452,7 +2472,46 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9b89cf508c8a0d84c99e04bdfe291508, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CustomerQueueTester
-  customers: {fileID: 1305399024}
+  orders: {fileID: 1305399026}
+  score: {fileID: 1305399027}
+--- !u!114 &1305399026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1305399022}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65fcc2c4bf8947a5843812e81ba53998, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::OrderManager
+--- !u!114 &1305399027
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1305399022}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbff3cf3eb1d4915b168cc82ebf17ba0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ScoreManager
+--- !u!114 &1305399029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1305399022}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e547760a2ba476498a449dbe514a32d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::BusinessScoreView
+  viewCamera: {fileID: 330585545}
+  viewDistance: 0.8
 --- !u!114 &1305399024
 MonoBehaviour:
   m_ObjectHideFlags: 0

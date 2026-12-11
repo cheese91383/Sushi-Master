@@ -1,6 +1,6 @@
 // 小遊戲 / 壽司組裝做好一道菜時，交給系統層的唯一資料。
 // 暫定草稿：欄位照系統層交接文件，之後和小遊戲組員對好再改。
-// OrderType、Quality 定義在 Customer.cs。
+// OrderType、Quality 定義在 Order.cs。
 [System.Serializable]
 public struct ServeResult
 {
