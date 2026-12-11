@@ -79,8 +79,8 @@ public class SushiPiece : Interactable, IServable
             topping = top != null ? top.id : "",
             hasWasabi = HasWasabi,
             hasSoy = HasSoy,
-            // 品質先固定：疊放式沒有手藝判定。只有飯沒有魚 = 失敗
-            quality = top != null ? Quality.Perfect : Quality.Fail,
+            // 只有飯沒有魚 = 失敗；有魚 = 魚片的切魚品質（現成的蝦子沒有切魚品質，算 Perfect）
+            quality = top == null ? Quality.Fail : CutQuality.Of(top),
             timeSpent = startedAt >= 0f ? Time.time - startedAt : 0f,
         };
     }

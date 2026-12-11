@@ -11,6 +11,7 @@ using UnityEngine.SceneManagement;
 //   右邊（倒茶）：Tea_Tray 是放茶杯的位置，Tea_Pot 換成可以拿的茶壺
 //   冰箱：Fridge_Door_L / R 可以開關
 // 道具位置是從模型算出來的，美術調整模型後重新產生一次就會跟著動。不會動到 SampleScene。
+// 飯、魚片、芥末、醬油、茶杯會存成 Prefab 放在 Assets/Prefabs/Interaction，之後建場景都用那些 Prefab。
 //
 // 選單「Sushi Master > 把互動加到目前場景」：在目前打開的場景（例如 SampleScene）裡做同樣的事，
 // 道具都放在「互動道具（自動產生）」底下，攝影機（有 CameraRig 的那台）加上準心和 PlayerInteractor。
@@ -21,6 +22,9 @@ public static class InteractionTestSceneBuilder
     const string MatFolder = "Assets/Scenes/TestMaterials";
     const string RestaurantPath = "Assets/restaurant_model/Sushi restaurant_v13.fbx";
     const string GeneratedRootName = "互動道具（自動產生）";
+    const string PrefabFolder = "Assets/Prefabs/Interaction";
+    // 切魚小遊戲還沒接上時，托盤上先放會自動補的測試魚片（鮭魚、鮪魚、玉子、花枝、鰻魚）。接上之後改成 false
+    static bool StockCutFishForTesting = true;
 
     [MenuItem("Sushi Master/建立互動測試場景")]
     static void Build()
@@ -93,7 +97,11 @@ public static class InteractionTestSceneBuilder
             Slot("Slot_砧板", "砧板", new Vector3(bb.center.x, bb.max.y, bb.center.z), new Vector3(bb.size.x, 0.12f, bb.size.z), "topping");
         }
 
-        // 魚片（組員的模型）排在 Fish_Tray 上，3 排 x 2 列；拿走一片會自動補一片
+        // 魚片（組員的模型）排在 Fish_Tray 上，3 排 x 2 列。
+        //   蝦子：現成的配料，一直放在托盤上，拿走一片會自動補一片
+        //   鮭魚、鮪魚、玉子、花枝、鰻魚：要用切魚小遊戲切，切好的魚片會放到托盤上（帶 CutQuality）。
+        //   切魚小遊戲接上之前，StockCutFishForTesting = true 先放會自動補的測試魚片；接上之後改成 false。
+        //   不管放不放，六種魚片都會存成 Prefab（Assets/Prefabs/Interaction/Fish_xxx），給切魚小遊戲生成用。
         var tray = BoundsOf(restaurant, "Fish_Tray");
         Vector3 trayTop = tray.HasValue ? new Vector3(tray.Value.center.x, tray.Value.max.y, tray.Value.center.z)
                                         : new Vector3(2.2f, chefTop, 3.3f);
@@ -109,7 +117,10 @@ public static class InteractionTestSceneBuilder
             var fish = ModelItem(toppings[i, 2], toppings[i, 1], "topping", "Assets/Ingredients/" + toppings[i, 2] + ".fbx", at,
                                  new Vector3(0.08f, 0.02f, 0.04f), Mat("Salmon", new Color(1f, 0.55f, 0.3f)));
             fish.AddComponent<Ingredient>().id = toppings[i, 0];
-            MakeDispenser(fish);
+            fish = AsPrefab(fish, "Fish_" + toppings[i, 0]);
+            bool readyMade = toppings[i, 0] == "ebi";
+            if (readyMade || StockCutFishForTesting) MakeDispenser(fish);
+            else Object.DestroyImmediate(fish);
         }
 
         // ── 正前方：握壽司站（前排檯面）──
@@ -134,6 +145,7 @@ public static class InteractionTestSceneBuilder
         piece.toppingSlot = onRice.GetComponent<SnapSlot>();
         piece.wasabiMarker = Marker("WasabiMarker", rice.transform, PrimitiveType.Sphere, new Vector3(0.025f, riceHalf, 0f), Vector3.one * 0.012f, Mat("Wasabi", new Color(0.5f, 0.8f, 0.2f)));
         piece.soyMarker = Marker("SoyMarker", rice.transform, PrimitiveType.Sphere, new Vector3(-0.025f, riceHalf, 0f), new Vector3(0.015f, 0.006f, 0.015f), Mat("Soy", new Color(0.2f, 0.1f, 0.05f)));
+        rice = AsPrefab(rice, "Rice");
         MakeDispenser(rice);
 
         // 前排的生魚展示盒（Neta_Case，裡面一堆魚）不用，藏起來
@@ -156,11 +168,13 @@ public static class InteractionTestSceneBuilder
         else
             Hide(restaurant, "Wasabi_Dish");
         wasabi.AddComponent<Condiment>().type = CondimentType.Wasabi;
+        wasabi = AsPrefab(wasabi, "Wasabi");
         // 醬油：複製模型裡客人桌上的醬油瓶（原本的留著）
         var soy = PropItem(restaurant, "Soy_Bottle_02", "Soy", "醬油", "soy", new Vector3(wasabiAt.x + 0.2f, chefTop, frontZ), null);
         if (soy == null)
             soy = Item("Soy", "醬油", "soy", PrimitiveType.Cylinder, new Vector3(wasabiAt.x + 0.2f, chefTop + 0.06f, frontZ), new Vector3(0.05f, 0.06f, 0.05f), Mat("Soy", new Color(0.2f, 0.1f, 0.05f)));
         soy.AddComponent<Condiment>().type = CondimentType.Soy;
+        soy = AsPrefab(soy, "Soy");
 
         // 上菜區：前排外圈比較高的出餐檯（Counter_Top_Pass），正中間。收壽司和生魚片（單獨一片魚）
         float passTop = TopY(restaurant, "Counter_Top_Pass", chefTop + 0.25f);
@@ -176,15 +190,29 @@ public static class InteractionTestSceneBuilder
         {
             var t = teaTray.Value;
             for (int i = 1; i <= 4; i++) Hide(restaurant, "Tea_Cup_0" + i);   // 模型裡的杯子先藏起來，換成可以拿的
-            Slot("Slot_茶杯", "倒茶位置", new Vector3(t.center.x, t.max.y, t.center.z), new Vector3(0.12f, 0.12f, 0.12f), "cup");
-            Item("Cup", "茶杯", "cup", PrimitiveType.Cylinder, new Vector3(t.center.x, chefTop + 0.035f, t.min.z - 0.15f), new Vector3(0.06f, 0.035f, 0.06f), Mat("Cup", new Color(0.9f, 0.88f, 0.8f)));
+            var teaSlot = Slot("Slot_茶杯", "倒茶位置", new Vector3(t.center.x, t.max.y, t.center.z), new Vector3(0.12f, 0.12f, 0.12f), "cup");
+            teaSlot.AddComponent<TeaTray>();                   // 倒茶小遊戲的 onCompleted 接到這裡，結果交給放在茶盤上的杯子
+            // 茶杯：複製模型裡的 Tea_Cup_01，放在茶盤旁邊；倒好茶就能拿去上菜（TeaCup），拿走一個會自動補一個
+            var cupAt = new Vector3(t.center.x, chefTop, t.min.z - 0.15f);
+            var cup = PropItem(restaurant, "Tea_Cup_01", "Cup", "茶杯", "cup", cupAt, null);
+            if (cup == null)
+                cup = Item("Cup", "茶杯", "cup", PrimitiveType.Cylinder, cupAt + Vector3.up * 0.035f, new Vector3(0.06f, 0.035f, 0.06f), Mat("Cup", new Color(0.9f, 0.88f, 0.8f)));
+            cup.AddComponent<TeaCup>();
+            cup = AsPrefab(cup, "TeaCup");
+            MakeDispenser(cup);
         }
+        // 茶壺：複製模型裡的 Tea_Pot，放在原本的位置（原本的藏起來）；倒茶小遊戲可以把它設成 physicalPot。
+        // 茶壺固定在原位、不能拿：準心對準它按「使用」是開始倒茶（倒茶小遊戲的 MiniGameStation 掛在它上面）
         var teaPot = BoundsOf(restaurant, "Tea_Pot");
         if (teaPot.HasValue)
         {
-            Hide(restaurant, "Tea_Pot");
             var p = teaPot.Value;
-            Item("Teapot", "茶壺", "teapot", PrimitiveType.Cylinder, new Vector3(p.center.x, p.min.y + 0.07f, p.center.z), new Vector3(0.12f, 0.07f, 0.12f), Mat("Teapot", new Color(0.25f, 0.35f, 0.3f)));
+            var pot = PropItem(restaurant, "Tea_Pot", "Teapot", "茶壺", "teapot", new Vector3(p.center.x, p.min.y, p.center.z), null);
+            if (pot == null)
+                pot = Item("Teapot", "茶壺", "teapot", PrimitiveType.Cylinder, new Vector3(p.center.x, p.min.y + 0.07f, p.center.z), new Vector3(0.12f, 0.07f, 0.12f), Mat("Teapot", new Color(0.25f, 0.35f, 0.3f)));
+            Object.DestroyImmediate(pot.GetComponent<Grabbable>());
+            Object.DestroyImmediate(pot.GetComponent<Rigidbody>());
+            Hide(restaurant, "Tea_Pot");
         }
 
         // ── 冰箱門：右鍵 / R / □ 開關 ──
@@ -428,6 +456,29 @@ public static class InteractionTestSceneBuilder
         g.displayName = label;
         root.GetComponent<Rigidbody>().mass = 0.1f;
         return root;
+    }
+
+    // 可以拿的東西都存成 Prefab（Assets/Prefabs/Interaction）。
+    // 第一次建場景時，用程式組好的東西存成 Prefab；之後如果 Prefab 已經存在，就改用 Prefab（妳在 Prefab 裡改的大小、材質都會保留）。
+    // 想讓程式重新產生某個 Prefab，把那個 .prefab 檔刪掉再建一次場景就好。
+    static GameObject AsPrefab(GameObject built, string file)
+    {
+        if (!AssetDatabase.IsValidFolder("Assets/Prefabs")) AssetDatabase.CreateFolder("Assets", "Prefabs");
+        if (!AssetDatabase.IsValidFolder(PrefabFolder)) AssetDatabase.CreateFolder("Assets/Prefabs", "Interaction");
+
+        string path = PrefabFolder + "/" + file + ".prefab";
+        var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (existing == null)
+        {
+            PrefabUtility.SaveAsPrefabAssetAndConnect(built, path, InteractionMode.AutomatedAction);
+            return built;
+        }
+
+        var inst = (GameObject)PrefabUtility.InstantiatePrefab(existing, built.scene);
+        inst.transform.SetPositionAndRotation(built.transform.position, built.transform.rotation);
+        inst.name = built.name;
+        Object.DestroyImmediate(built);
+        return inst;
     }
 
     static void MakeDispenser(GameObject item)
