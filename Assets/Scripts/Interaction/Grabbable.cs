@@ -40,6 +40,12 @@ public class Grabbable : MonoBehaviour
     Quaternion homeRot;
     Transform homeParent;
 
+    // 擺好時的「傾斜」（去掉左右轉向的部分）。拿著、放到 Slot 時都保持這個傾斜，
+    // 例如組員切出來的魚片模型要轉 90 度才是平躺的，不能直接轉回 0 度
+    [Tooltip("勾起來：拿著 / 放進 Slot 時保持一開始擺放的傾斜。預設不勾 = 一律平放（只轉左右）")]
+    public bool keepRestTilt = false;
+    public Quaternion RestTilt { get; private set; } = Quaternion.identity;
+
     void Awake()
     {
         Body = GetComponent<Rigidbody>();
@@ -47,6 +53,7 @@ public class Grabbable : MonoBehaviour
         homePos = transform.position;
         homeRot = transform.rotation;
         homeParent = transform.parent;
+        if (keepRestTilt) RestTilt = Quaternion.Euler(0f, -homeRot.eulerAngles.y, 0f) * homeRot;
     }
 
     // 掉到地上就救回來，不要讓東西散在地板上拿不到

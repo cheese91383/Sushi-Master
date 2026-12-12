@@ -6,7 +6,10 @@ using UnityEngine.Events;
 // 掛在上菜區的 SnapSlot 上。東西放上來就組出 ServeResult 送出去，過一下就收走（刪掉）。
 //   有實作 IServable 的東西（壽司 SushiPiece、小遊戲做好的茶）→ 用它自己的 BuildResult()
 //   沒有生魚片訂單：單獨一片魚放上來不會送出
-// 有 OrderManager 時，這裡先暫存餐點，玩家確認後才結單。
+// 有 OrderManager 時，這裡先暫存餐點：
+//   餐點到齊（壽司＋有點茶的話也要有茶）就自動交餐
+//   有點茶但茶還沒好 → 壽司先放著等茶
+//   想不等茶直接交 → 對著上菜區按使用鍵（右鍵 / R / □）
 [RequireComponent(typeof(SnapSlot))]
 public class ServeCounter : Interactable
 {
@@ -14,6 +17,12 @@ public class ServeCounter : Interactable
 
     [Tooltip("送出後幾秒把東西收走")]
     public float clearDelay = 1.0f;
+
+    [Tooltip("餐點到齊就自動交餐")]
+    public bool autoConfirm = true;
+
+    [Tooltip("到齊後等幾秒才交（讓玩家看到東西放上去）")]
+    public float autoConfirmDelay = 0.4f;
 
     public static event Action<ServeResult> Served;              // 給系統層聽
     public UnityEvent<ServeResult> onServed = new UnityEvent<ServeResult>();
@@ -36,7 +45,7 @@ public class ServeCounter : Interactable
         base.CanUse(who) && who != null && who.Held == null && orders != null && orders.CanConfirm;
 
     public override string PromptFor(PlayerInteractor who) =>
-        orders != null && orders.IsTeaMissing ? "確認交餐（未交茶）" : "確認交餐";
+        orders != null && orders.IsTeaMissing ? "不等茶，直接交餐" : "確認交餐";
 
     public override void Use(PlayerInteractor who)
     {
@@ -67,6 +76,16 @@ public class ServeCounter : Interactable
 
         g.enabled = false;                                        // 暫存後收走餐點，空出上菜區
         StartCoroutine(ClearLater(g));
+
+        if (autoConfirm && orders != null)
+            StartCoroutine(AutoConfirm());
+    }
+
+    IEnumerator AutoConfirm()
+    {
+        yield return new WaitForSeconds(autoConfirmDelay);
+        if (orders != null && orders.CanConfirm && orders.StagedMain.HasValue && !orders.IsTeaMissing)
+            orders.TryConfirm();
     }
 
     IEnumerator ClearLater(Grabbable g)

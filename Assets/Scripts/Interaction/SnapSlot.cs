@@ -53,10 +53,10 @@ public class SnapSlot : MonoBehaviour
         g.Body.isKinematic = true;
         var p = AttachPoint;
         g.transform.SetParent(p, true);                            // 跟著盤子一起移動
-        g.transform.SetPositionAndRotation(p.position, p.rotation);
-        // 讓東西的底部貼在吸附點上，不要一半陷進去
+        g.transform.SetPositionAndRotation(p.position, p.rotation * g.RestTilt);
+        // 外觀的中心對準吸附點（模型中心不一定在根物件上），底部貼在吸附點上，不要一半陷進去
         var b = g.GetRenderBounds();
-        g.transform.position += Vector3.up * (p.position.y - b.min.y);
+        g.transform.position += new Vector3(p.position.x - b.center.x, p.position.y - b.min.y, p.position.z - b.center.z);
 
         Occupant = g;
         g.CurrentSlot = this;

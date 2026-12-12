@@ -17,6 +17,10 @@ public class ChefControls : MonoBehaviour
     public float gravity = -9.81f;
     [Tooltip("眼睛離地多高（CharacterController 的高度）")]
     public float eyeHeight = 1.6f;
+    [Tooltip("身體半徑：離牆 / 櫃台至少這麼遠")]
+    public float bodyRadius = 0.3f;
+    [Tooltip("鏡頭近裁切面：太大的話靠近櫃台會看穿（穿模）")]
+    public float nearClip = 0.03f;
 
     [Header("轉頭")]
     public float stickTurnSpeed = 140f;
@@ -35,11 +39,14 @@ public class ChefControls : MonoBehaviour
     {
         cc = GetComponent<CharacterController>();
         cc.height = eyeHeight;
-        cc.radius = 0.25f;
+        cc.radius = bodyRadius;
         cc.center = new Vector3(0f, -eyeHeight * 0.5f, 0f);   // 攝影機在膠囊頂端
         cc.enabled = false;                                    // 飛入時不要撞東西
+        var cam = GetComponent<Camera>();
+        if (cam != null && cam.nearClipPlane > nearClip) cam.nearClipPlane = nearClip;
         if (intro == null) intro = GetComponent<IntroFlyIn>();
-        hasPreview = GetComponent<BusinessFirstPersonPreview>() != null;
+        var preview = GetComponent<BusinessFirstPersonPreview>();
+        hasPreview = preview != null && preview.enabled;   // 關掉的（例如有開場轉場時）當作沒有：飛到就能走
         InteractionInput.Ensure(gameObject);
     }
 
