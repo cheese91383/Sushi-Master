@@ -329,7 +329,11 @@ public class DaySelectMenu : MonoBehaviour
         if (gameManager == null) gameManager = FindFirstObjectByType<GameManager>();
         if (gameManager != null) gameManager.DurationSeconds = d.minutes * 60f;
         var customers = FindFirstObjectByType<CustomerManager>();
-        if (customers != null) customers.CustomersPerRound = d.customers;
+        if (customers != null)
+        {
+            customers.CustomersPerRound = d.customers;
+            customers.SelectedDayIndex = SelectedDay;
+        }
 
         // 舊系統（有的話照樣填）
         var level = FindFirstObjectByType<LevelManager>();

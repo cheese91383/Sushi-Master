@@ -14,9 +14,16 @@ public class Customer : MonoBehaviour
     public UnityEvent<Customer> onLeftAngry = new UnityEvent<Customer>();
 
     float timer;
+    float queuedPatienceRate = 0.5f;
     Transform target;
 
     public float PatienceRemaining => Mathf.Max(0f, patience - timer);
+
+    public void SetPatience(float seconds, float queueRate)
+    {
+        patience = seconds;
+        queuedPatienceRate = queueRate;
+    }
 
     void Update()
     {
@@ -26,8 +33,7 @@ public class Customer : MonoBehaviour
             transform.rotation = Quaternion.Slerp(transform.rotation, target.rotation, 5f * Time.deltaTime);
         }
 
-        // 排隊時耐心掉一半速度，輪到點餐才全速
-        float rate = state == CustomerState.Ordering ? 1f : state == CustomerState.InLine ? 0.5f : 0f;
+        float rate = state == CustomerState.Ordering ? 1f : state == CustomerState.InLine ? queuedPatienceRate : 0f;
         if (rate > 0f)
         {
             timer += Time.deltaTime * rate;
