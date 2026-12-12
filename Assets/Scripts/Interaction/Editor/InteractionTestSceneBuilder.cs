@@ -23,8 +23,9 @@ public static class InteractionTestSceneBuilder
     const string RestaurantPath = "Assets/restaurant_model/Sushi restaurant_v13.fbx";
     const string GeneratedRootName = "互動道具（自動產生）";
     const string PrefabFolder = "Assets/Prefabs/Interaction";
-    // 切魚小遊戲還沒接上時，托盤上先放會自動補的測試魚片（鮭魚、鮪魚、玉子、花枝、鰻魚）。接上之後改成 false
-    static bool StockCutFishForTesting = true;
+    // 場景裡還沒有切魚（FishCuttingController）時，托盤上先放會自動補的測試魚片（鮭魚、鮪魚、玉子、花枝、鰻魚）。
+    // 有切魚的話就不放（避免跳過切割），而且自動加上 CuttingOrderBridge：照櫃檯客人的訂單開始切 / 換單時清托盤。
+    static bool StockCutFishForTesting => Object.FindAnyObjectByType<FishCuttingController>(FindObjectsInactive.Include) == null;
 
     [MenuItem("Sushi Master/建立互動測試場景")]
     static void Build()
@@ -100,7 +101,7 @@ public static class InteractionTestSceneBuilder
         // 魚片（組員的模型）排在 Fish_Tray 上，3 排 x 2 列。
         //   蝦子：現成的配料，一直放在托盤上，拿走一片會自動補一片
         //   鮭魚、鮪魚、玉子、花枝、鰻魚：要用切魚小遊戲切，切好的魚片會放到托盤上（帶 CutQuality）。
-        //   切魚小遊戲接上之前，StockCutFishForTesting = true 先放會自動補的測試魚片；接上之後改成 false。
+        //   場景裡沒有切魚小遊戲時，先放會自動補的測試魚片；有的話不放，魚片只能用切的。
         //   不管放不放，六種魚片都會存成 Prefab（Assets/Prefabs/Interaction/Fish_xxx），給切魚小遊戲生成用。
         var tray = BoundsOf(restaurant, "Fish_Tray");
         Vector3 trayTop = tray.HasValue ? new Vector3(tray.Value.center.x, tray.Value.max.y, tray.Value.center.z)
@@ -122,6 +123,9 @@ public static class InteractionTestSceneBuilder
             if (readyMade || StockCutFishForTesting) MakeDispenser(fish);
             else Object.DestroyImmediate(fish);
         }
+        var cutter = Object.FindAnyObjectByType<FishCuttingController>(FindObjectsInactive.Include);
+        if (cutter != null && cutter.GetComponent<CuttingOrderBridge>() == null)
+            Undo.AddComponent<CuttingOrderBridge>(cutter.gameObject);
 
         // ── 正前方：握壽司站（前排檯面）──
         // 流程：飯放到工作台 → 魚片放到飯上 → 芥末 / 醬油對準壽司按使用鍵 → 整貫壽司拿到上菜區
@@ -192,17 +196,24 @@ public static class InteractionTestSceneBuilder
             for (int i = 1; i <= 4; i++) Hide(restaurant, "Tea_Cup_0" + i);   // 模型裡的杯子先藏起來，換成可以拿的
             var teaSlot = Slot("Slot_茶杯", "倒茶位置", new Vector3(t.center.x, t.max.y, t.center.z), new Vector3(0.12f, 0.12f, 0.12f), "cup");
             teaSlot.AddComponent<TeaTray>();                   // 倒茶小遊戲的 onCompleted 接到這裡，結果交給放在茶盤上的杯子
-            // 茶杯：複製模型裡的 Tea_Cup_01，放在茶盤旁邊；倒好茶就能拿去上菜（TeaCup），拿走一個會自動補一個
+            // 茶杯：組員的新茶杯模型（Assets/teacup：空杯 / 滿杯），放在茶盤旁邊；倒好茶就能拿去上菜（TeaCup），拿走一個會自動補一個
+            // 大小照模型裡原本的 Tea_Cup_01；找不到新模型就複製 Tea_Cup_01
             var cupAt = new Vector3(t.center.x, chefTop, t.min.z - 0.15f);
-            var cup = PropItem(restaurant, "Tea_Cup_01", "Cup", "茶杯", "cup", cupAt, null);
+            var oldCup = BoundsOf(restaurant, "Tea_Cup_01");
+            float cupHeight = oldCup.HasValue ? oldCup.Value.size.y : 0.07f;
+            var cup = TeacupItem(cupAt, cupHeight);
             if (cup == null)
-                cup = Item("Cup", "茶杯", "cup", PrimitiveType.Cylinder, cupAt + Vector3.up * 0.035f, new Vector3(0.06f, 0.035f, 0.06f), Mat("Cup", new Color(0.9f, 0.88f, 0.8f)));
-            cup.AddComponent<TeaCup>();
-            cup = AsPrefab(cup, "TeaCup");
+            {
+                cup = PropItem(restaurant, "Tea_Cup_01", "Cup", "茶杯", "cup", cupAt, null);
+                if (cup == null)
+                    cup = Item("Cup", "茶杯", "cup", PrimitiveType.Cylinder, cupAt + Vector3.up * 0.035f, new Vector3(0.06f, 0.035f, 0.06f), Mat("Cup", new Color(0.9f, 0.88f, 0.8f)));
+                cup.AddComponent<TeaCup>();
+            }
+            cup = AsPrefab(cup, "TeaCup", true);   // 換成新模型：覆蓋舊的 TeaCup prefab
             MakeDispenser(cup);
         }
-        // 茶壺：複製模型裡的 Tea_Pot，放在原本的位置（原本的藏起來）；倒茶小遊戲可以把它設成 physicalPot。
-        // 茶壺固定在原位、不能拿：準心對準它按「使用」是開始倒茶（倒茶小遊戲的 MiniGameStation 掛在它上面）
+        // 茶壺：複製模型裡的 Tea_Pot，放在原本的位置（原本的藏起來）。
+        // 可以拿：拿著靠近空茶杯就自動播倒茶動畫，倒完杯子可以上菜（Teapot；倒茶不評分，一律 Perfect）
         var teaPot = BoundsOf(restaurant, "Tea_Pot");
         if (teaPot.HasValue)
         {
@@ -210,8 +221,8 @@ public static class InteractionTestSceneBuilder
             var pot = PropItem(restaurant, "Tea_Pot", "Teapot", "茶壺", "teapot", new Vector3(p.center.x, p.min.y, p.center.z), null);
             if (pot == null)
                 pot = Item("Teapot", "茶壺", "teapot", PrimitiveType.Cylinder, new Vector3(p.center.x, p.min.y + 0.07f, p.center.z), new Vector3(0.12f, 0.07f, 0.12f), Mat("Teapot", new Color(0.25f, 0.35f, 0.3f)));
-            Object.DestroyImmediate(pot.GetComponent<Grabbable>());
-            Object.DestroyImmediate(pot.GetComponent<Rigidbody>());
+            var teapot = pot.AddComponent<Teapot>();
+            teapot.popupFont = AssetDatabase.LoadAssetAtPath<Font>(PopupFontPath);   // 「倒茶中…」「倒完了！」用的中文字型
             Hide(restaurant, "Tea_Pot");
         }
 
@@ -461,14 +472,74 @@ public static class InteractionTestSceneBuilder
     // 可以拿的東西都存成 Prefab（Assets/Prefabs/Interaction）。
     // 第一次建場景時，用程式組好的東西存成 Prefab；之後如果 Prefab 已經存在，就改用 Prefab（妳在 Prefab 裡改的大小、材質都會保留）。
     // 想讓程式重新產生某個 Prefab，把那個 .prefab 檔刪掉再建一次場景就好。
-    static GameObject AsPrefab(GameObject built, string file)
+    const string TeacupEmptyPath = "Assets/teacup/Teacup_Empty.fbx";
+    const string TeacupFullPath = "Assets/teacup/Teacup_Tea_Full.fbx";
+    const string PopupFontPath = "Assets/Fonts/Noto_Sans_TC,Pixelify_Sans/Noto_Sans_TC/static/NotoSansTC-Bold.ttf";
+
+    // 新茶杯：外觀用空杯模型（Visual），滿杯模型（Visual_Full）先藏起來，倒完茶才換；高度縮放成 height
+    static GameObject TeacupItem(Vector3 surface, float height)
+    {
+        var emptyAsset = AssetDatabase.LoadAssetAtPath<GameObject>(TeacupEmptyPath);
+        var fullAsset = AssetDatabase.LoadAssetAtPath<GameObject>(TeacupFullPath);
+        if (emptyAsset == null || fullAsset == null)
+        {
+            Debug.LogWarning("互動測試場景：找不到新茶杯模型（" + TeacupEmptyPath + "），先用餐廳模型裡的杯子");
+            return null;
+        }
+
+        var root = new GameObject("Cup");
+        root.transform.position = surface;
+        var empty = (GameObject)PrefabUtility.InstantiatePrefab(emptyAsset);
+        empty.name = "Visual";
+        empty.transform.SetParent(root.transform, false);
+        var full = (GameObject)PrefabUtility.InstantiatePrefab(fullAsset);
+        full.name = "Visual_Full";
+        full.transform.SetParent(root.transform, false);
+        foreach (var c in root.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+
+        // 縮放成跟原本的杯子一樣高，再把空杯的中心對齊根物件、底部貼桌面（滿杯跟著一起移）
+        var b = RendererBounds(empty);
+        float s = b.size.y > 1e-4f ? height / b.size.y : 1f;
+        empty.transform.localScale *= s;
+        full.transform.localScale *= s;
+        b = RendererBounds(empty);
+        Vector3 shift = root.transform.position - b.center;
+        empty.transform.position += shift;
+        full.transform.position += shift;
+        root.transform.position = surface + Vector3.up * b.extents.y;
+        full.SetActive(false);
+
+        var box = root.AddComponent<BoxCollider>();
+        box.size = b.size;
+        var g = root.AddComponent<Grabbable>();       // 會自動加 Rigidbody
+        g.itemTag = "cup";
+        g.displayName = "茶杯";
+        root.GetComponent<Rigidbody>().mass = 0.1f;
+
+        var cup = root.AddComponent<TeaCup>();
+        cup.emptyVisual = empty;
+        cup.fullVisual = full;
+        return root;
+    }
+
+    static Bounds RendererBounds(GameObject go)
+    {
+        var rs = go.GetComponentsInChildren<Renderer>();
+        if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.one * 0.07f);
+        var b = rs[0].bounds;
+        for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+        return b;
+    }
+
+    // overwrite = true：已經有同名 prefab 也用這次做的覆蓋（模型換了的時候）
+    static GameObject AsPrefab(GameObject built, string file, bool overwrite = false)
     {
         if (!AssetDatabase.IsValidFolder("Assets/Prefabs")) AssetDatabase.CreateFolder("Assets", "Prefabs");
         if (!AssetDatabase.IsValidFolder(PrefabFolder)) AssetDatabase.CreateFolder("Assets/Prefabs", "Interaction");
 
         string path = PrefabFolder + "/" + file + ".prefab";
         var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-        if (existing == null)
+        if (existing == null || overwrite)
         {
             PrefabUtility.SaveAsPrefabAssetAndConnect(built, path, InteractionMode.AutomatedAction);
             return built;
