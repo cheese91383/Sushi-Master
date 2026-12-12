@@ -23,6 +23,13 @@ public sealed class CustomerManager : MonoBehaviour
     private float nextArrivalTime;
 
     public int Spawned { get; private set; }
+
+    // 這一天來幾位客人。選天數選單在開店前會改這個。
+    public int CustomersPerRound
+    {
+        get => customersPerRound;
+        set => customersPerRound = Mathf.Max(1, value);
+    }
     public int WaitingCount => queue.Count;
     public Customer FrontCustomer => queue.Count > 0 ? queue[0] : null;
     internal GameManager BusinessClock => businessClock;

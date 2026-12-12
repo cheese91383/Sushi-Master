@@ -62,7 +62,7 @@ public class DaySelectMenu : MonoBehaviour
     public IntroFlyIn intro;
     [Tooltip("選單出來時藏起來的標題（空白會找叫 TitleScreen 的物件）")]
     public GameObject title;
-    [Tooltip("選好後把人數、時間填進 LevelManager")]
+    [Tooltip("選好後把人數、時間填進 GameManager／CustomerManager（還有舊的 LevelManager）")]
     public bool applyToLevel = true;
 
     [Header("進度")]
@@ -125,8 +125,7 @@ public class DaySelectMenu : MonoBehaviour
     void OnLevelEnd()
     {
         if (!saveProgress || SelectedDay < 0 || SelectedDay >= days.Length) return;
-        var level = FindFirstObjectByType<LevelManager>();
-        int got = level != null ? level.Stars() : 0;
+        int got = CurrentStars();
 
         var d = days[SelectedDay];
         if (got >= starsToClear)
@@ -312,13 +311,33 @@ public class DaySelectMenu : MonoBehaviour
         return 0;
     }
 
+    // 星星從哪裡來：有在跑的 ScoreManager（主場景的新系統）就用它，不然用舊的 LevelManager，都沒有 = 0
+    int CurrentStars()
+    {
+        var score = FindFirstObjectByType<ScoreManager>();
+        if (score != null && score.isActiveAndEnabled) return score.Stars;
+        var level = FindFirstObjectByType<LevelManager>();
+        if (level != null && level.isActiveAndEnabled) return level.Stars();
+        return 0;
+    }
+
     void ApplyToLevel(DayInfo d)
     {
-        if (!applyToLevel) return;
+        if (!applyToLevel || d == null) return;
+
+        // 新系統：營業時間在 GameManager，客人數在 CustomerManager
+        if (gameManager == null) gameManager = FindFirstObjectByType<GameManager>();
+        if (gameManager != null) gameManager.DurationSeconds = d.minutes * 60f;
+        var customers = FindFirstObjectByType<CustomerManager>();
+        if (customers != null) customers.CustomersPerRound = d.customers;
+
+        // 舊系統（有的話照樣填）
         var level = FindFirstObjectByType<LevelManager>();
-        if (level == null) return;
-        level.totalCustomers = d.customers;
-        level.timeLimit = d.minutes * 60f;
+        if (level != null)
+        {
+            level.totalCustomers = d.customers;
+            level.timeLimit = d.minutes * 60f;
+        }
     }
 
     void SetVisible(bool on)

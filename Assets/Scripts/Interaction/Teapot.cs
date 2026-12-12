@@ -32,9 +32,18 @@ public class Teapot : MonoBehaviour
     public bool IsPouring { get; private set; }
     public TeaCup NearCup { get; private set; }           // 現在按下去會倒的杯子
     public bool PouredSinceGrab { get; private set; }     // 這次拿起來之後倒過了沒
-    public bool CanPutDown => PouredSinceGrab && !IsPouring;
+    // 倒過一杯才能放下；但場上已經沒有空杯可倒的話（例如茶都倒好了又拿起茶壺）就直接放下，不會卡住
+    public bool CanPutDown => !IsPouring && (PouredSinceGrab || !AnyEmptyCup());
+
+    static bool AnyEmptyCup()
+    {
+        foreach (var cup in TeaCup.All)
+            if (cup != null && !cup.ready && !cup.IsHeld) return true;
+        return false;
+    }
 
     Grabbable grab;
+    bool everPoured;
     Transform visual;
     Quaternion visualBase;
     LineRenderer stream;
@@ -52,7 +61,7 @@ public class Teapot : MonoBehaviour
         visual = transform.Find("Visual");
         if (visual == null && transform.childCount > 0) visual = transform.GetChild(0);
         if (visual != null) visualBase = visual.localRotation;
-        grab.onGrabbed.AddListener(() => PouredSinceGrab = false);
+        grab.onGrabbed.AddListener(() => PouredSinceGrab = everPoured);   // 第一次拿起來要先倒；倒過之後再拿就不用重倒才能放下
     }
 
     void Update()
@@ -129,6 +138,7 @@ public class Teapot : MonoBehaviour
         cup.SetFill(1f);
         cup.Finish(100f);
         PouredSinceGrab = true;
+        everPoured = true;
         ShowPopup(cup, "<color=#FFD23F><size=64>！</size></color> 倒完了！", doneShowSeconds, true);
 
         // 3. 扶正

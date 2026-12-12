@@ -10,7 +10,8 @@ using Object = UnityEngine.Object;
 // 選單「Sushi Master > 把開場加到目前場景」：把組員做的開店轉場（SampleScene _Opening）搬進目前打開的場景（例如 SampleScene）。
 //   1. 先刪掉目前場景裡上次搬進來的東西（可以重按）。
 //   2. 以「附加」方式打開 SampleScene _Opening，搬過來：
-//        根物件：OpeningSequence（流程）、OpeningUI（走進吧台／按 Enter 的提示字）、BarArea（吧台範圍）
+//        根物件：OpeningSequence（流程）、OpeningUI（走進吧台／按 Enter 的提示字）、BarArea（吧台範圍）、
+//                DayMenuUI（組員的選天數選單，飛到監視器視角時跳出來）、BGM（背景音樂）
 //        Main Camera 底下的 ShopSign_Japanese（營業牌，掉下來、翻牌用）→ 掛到目前場景的 Main Camera 底下，位置不變
 //        餐廳模型底下的 RiceTub_WithRice（新的木製飯桶）→ 掛到目前場景的餐廳模型底下，位置不變
 //   3. 餐廳模型裡被組員關掉的子物件（舊飯桶、舊飯桶蓋）在目前場景也關掉。
@@ -19,7 +20,8 @@ using Object = UnityEngine.Object;
 //      改成指向目前場景裡同名、同路徑的物件。每一個改動都會印在 Console；找不到的會清成 None 並印警告。
 //   6. 流程：開場跟組員的場景一樣，飛到之後就能走路（不用 F8），所以把 Main Camera 上的 BusinessFirstPersonPreview 關掉（不刪）。
 //      ChefControls 看到它被關掉，就會在飛到時直接開始走路／重力。
-//   7. 關掉 SampleScene _Opening（不存檔），目前場景標成已修改，但不會自動存檔：確認沒問題再 Ctrl+S。
+//   7. 選天數選單的 Intro／Title／Game Manager 接到目前場景的 Main Camera、Canvas/TitleScreen、GameManager。
+//   8. 關掉 SampleScene _Opening（不存檔），目前場景標成已修改，但不會自動存檔：確認沒問題再 Ctrl+S。
 // 這個動作不能 Ctrl+Z；不想要的話，直接重新打開場景、選「不存檔」就回到原本的樣子。
 public static class OpeningSceneIntegrator
 {
@@ -35,7 +37,9 @@ public static class OpeningSceneIntegrator
     const string RiceDispenserName = "Rice_Dispenser";
     const string TitlePath = "Canvas/TitleScreen";
 
-    static readonly string[] MovedRootNames = { "OpeningSequence", "OpeningUI", "BarArea" };
+    const string DayMenuName = "DayMenuUI";
+
+    static readonly string[] MovedRootNames = { "OpeningSequence", "OpeningUI", "BarArea", DayMenuName, "BGM" };
 
     [MenuItem("Sushi Master/把開場加到目前場景")]
     static void Integrate()
@@ -78,6 +82,7 @@ public static class OpeningSceneIntegrator
         var summary = new StringBuilder();
         var warnings = new List<string>();
         Scene source = default;
+        Exception failure = null;
         try
         {
             RemovePreviousIntegration(target, summary);
@@ -161,17 +166,41 @@ public static class OpeningSceneIntegrator
                 warnings.Add("目前場景找不到 " + TitlePath + "，標題不會淡出。");
 
             CheckOpeningSequence(target, warnings);
+            WireDayMenu(target, targetCamera, summary, warnings);
         }
         catch (Exception e)
         {
             Debug.LogException(e);
-            warnings.Add("中途出錯：" + e.Message + "（建議重新打開場景、不要存檔）");
+            failure = e;
         }
         finally
         {
             if (source.IsValid() && source.isLoaded)
                 EditorSceneManager.CloseScene(source, true);      // 不存檔、整個移除
-            SceneManager.SetActiveScene(target);
+            if (target.IsValid() && target.isLoaded)
+                SceneManager.SetActiveScene(target);
+        }
+
+        // 出錯：場景只做了一半。開始前已經存過檔，所以重新載入硬碟上的版本＝回到執行前。
+        if (failure != null)
+        {
+            foreach (var w in warnings)
+                Debug.LogWarning(LogPrefix + w);
+            Debug.LogError(LogPrefix + "中途出錯：" + failure.Message + "（場景只改了一半）");
+            if (EditorUtility.DisplayDialog(DialogTitle,
+                    "中途出錯，場景只改了一半：\n" + failure.Message +
+                    "\n\n要把「" + target.name + "」還原成執行前的樣子嗎？（重新載入硬碟上的版本，不存這次的改動）",
+                    "還原", "保持現狀（自己處理）"))
+            {
+                EditorSceneManager.OpenScene(target.path, OpenSceneMode.Single);
+                Debug.Log(LogPrefix + "已還原成執行前的「" + target.name + "」。");
+            }
+            else
+            {
+                EditorSceneManager.MarkSceneDirty(target);
+                Debug.LogWarning(LogPrefix + "場景保持只改了一半的狀態：不要存檔，重新打開場景選「不存檔」就能回到執行前。");
+            }
+            return;
         }
 
         EditorSceneManager.MarkSceneDirty(target);
@@ -192,15 +221,22 @@ public static class OpeningSceneIntegrator
     // 刪掉上次搬進來的東西，讓這個選單可以重按
     static void RemovePreviousIntegration(Scene target, StringBuilder summary)
     {
+        // 先收集，再刪；刪掉之後就不再碰那個物件（名字先記下來）
+        var old = new List<GameObject>();
         foreach (var root in target.GetRootGameObjects())
+            if (root != null && Array.IndexOf(MovedRootNames, root.name) >= 0)
+                old.Add(root);
+        foreach (var root in old)
         {
-            if (Array.IndexOf(MovedRootNames, root.name) < 0)
+            if (root == null)
                 continue;
-            Debug.Log(LogPrefix + "刪掉舊的「" + root.name + "」");
+            string name = root.name;
+            Debug.Log(LogPrefix + "刪掉舊的「" + name + "」");
             Object.DestroyImmediate(root);
-            summary.AppendLine("－ 先刪掉舊的 " + root.name);
+            summary.AppendLine("－ 先刪掉舊的 " + name);
         }
 
+        // 刪完之後重新找父物件
         RemoveChildren(FindRoot(target, CameraName), SignName, summary);
         RemoveChildren(FindRoot(target, RestaurantName), RiceTubName, summary);
     }
@@ -215,6 +251,8 @@ public static class OpeningSceneIntegrator
                 old.Add(child.gameObject);
         foreach (var go in old)
         {
+            if (go == null)
+                continue;
             Debug.Log(LogPrefix + "刪掉舊的「" + parent.name + "/" + childName + "」", parent);
             Object.DestroyImmediate(go);
             summary.AppendLine("－ 先刪掉舊的 " + parent.name + "/" + childName);
@@ -413,6 +451,44 @@ public static class OpeningSceneIntegrator
                     Debug.Log(LogPrefix + "OpeningSequence." + it.propertyPath + " = " + Describe(it.objectReferenceValue), seq);
             }
         }
+    }
+
+    // 選天數選單：Intro／Title／Game Manager 直接接好（不靠執行時自己找）
+    static void WireDayMenu(Scene target, GameObject camera, StringBuilder summary, List<string> warnings)
+    {
+        var root = FindRoot(target, DayMenuName);
+        if (root == null)
+            return;
+        var menu = root.GetComponent<DaySelectMenu>();
+        if (menu == null)
+        {
+            warnings.Add(DayMenuName + " 上沒有 DaySelectMenu。");
+            return;
+        }
+
+        var intro = camera != null ? camera.GetComponent<IntroFlyIn>() : null;
+        var title = FindPath(target, TitlePath);
+        GameManager gameManager = null;
+        foreach (var r in target.GetRootGameObjects())
+        {
+            gameManager = r.GetComponentInChildren<GameManager>(true);
+            if (gameManager != null) break;
+        }
+
+        var so = new SerializedObject(menu);
+        so.FindProperty("intro").objectReferenceValue = intro;
+        so.FindProperty("title").objectReferenceValue = title;
+        so.FindProperty("gameManager").objectReferenceValue = gameManager;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        PrefabUtility.RecordPrefabInstancePropertyModifications(menu);
+
+        if (intro == null) warnings.Add("DayMenuUI.Intro 找不到 Main Camera 的 IntroFlyIn，選單不會跳出來。");
+        if (title == null) warnings.Add("DayMenuUI.Title 找不到 " + TitlePath + "。");
+        if (gameManager == null) warnings.Add("DayMenuUI.Game Manager 找不到 GameManager，人數／時間和過關進度不會生效。");
+        Debug.Log(LogPrefix + "DayMenuUI：Intro = " + (intro != null ? Describe(intro) : "None")
+                  + "、Title = " + (title != null ? Describe(title) : "None")
+                  + "、Game Manager = " + (gameManager != null ? Describe(gameManager) : "None"), menu);
+        summary.AppendLine("・選天數選單接到 Main Camera（IntroFlyIn）、TitleScreen、" + (gameManager != null ? gameManager.name : "（找不到 GameManager）"));
     }
 
     static void Disable(Behaviour behaviour)
