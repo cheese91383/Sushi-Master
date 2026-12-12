@@ -101,7 +101,7 @@ public class PlayerInteractor : MonoBehaviour
         if (Held == null || viewCamera == null) return;
         var cam = viewCamera.transform;
         Vector3 targetPos = cam.position + cam.forward * holdDistance + cam.rotation * holdOffset;
-        Quaternion targetRot = Quaternion.Euler(0f, cam.eulerAngles.y, 0f);
+        Quaternion targetRot = Quaternion.Euler(0f, cam.eulerAngles.y, 0f) * Held.RestTilt;
         float t = 1f - Mathf.Exp(-followSharpness * Time.deltaTime);
         Held.transform.SetPositionAndRotation(
             Vector3.Lerp(Held.transform.position, targetPos, t),
