@@ -129,6 +129,25 @@ public class FishCuttingController : MonoBehaviour
     public bool IsCompleted => completed;
     public bool IsPlaying => isPlaying;
 
+    // 給 FishCuttingUI 讀取的唯讀狀態（不改變任何遊戲邏輯）
+    public int CutCount => cuts;
+
+    public int RequiredCuts =>
+        Mathf.Max(0, TotalSlices - 1);
+
+    public string CurrentFeedback => feedback;
+
+    public bool WaitingForTray => waitingForTray;
+
+    public bool LastCutMissed => feedback == "Try again!";
+
+    void Awake()
+    {
+        // 正式切魚 UI：場景裡沒掛就自動補上（只會有一套）
+        if (GetComponent<FishCuttingUI>() == null)
+            gameObject.AddComponent<FishCuttingUI>();
+    }
+
     void Start()
     {
         if (!Initialize()) return;
@@ -1026,60 +1045,6 @@ public class FishCuttingController : MonoBehaviour
             knife.position = isPlaying
                 ? knifeStart + Axis * offset
                 : knifeOriginal;
-        }
-    }
-
-    void OnGUI()
-    {
-        if (!enabled ||
-            (!isPlaying && !completed))
-        {
-            return;
-        }
-
-        GUIStyle style =
-            new GUIStyle(GUI.skin.label);
-
-        style.fontSize = 22;
-        style.fontStyle = FontStyle.Bold;
-
-        style.normal.textColor =
-            completed ? Color.green :
-            feedback == "Try again!" ? Color.red :
-            Color.white;
-
-        GUI.Label(
-            new Rect(20, 60, 600, 35),
-            "Ingredient: " + CurrentIngredientId,
-            style
-        );
-
-        GUI.Label(
-            new Rect(20, 95, 600, 35),
-            "Cuts: " + cuts +
-            " / " + (TotalSlices - 1),
-            style
-        );
-
-        GUI.Label(
-            new Rect(20, 130, 600, 35),
-            feedback,
-            style
-        );
-
-        GUI.Label(
-            new Rect(20, 165, 700, 35),
-            "J / L: Move    K: Cut",
-            style
-        );
-
-        if (testMode)
-        {
-            GUI.Label(
-                new Rect(20, 200, 700, 35),
-                "F6: Next Fish    F7: Restart",
-                style
-            );
         }
     }
 
