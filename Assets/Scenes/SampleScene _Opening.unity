@@ -13363,6 +13363,14 @@ PrefabInstance:
       propertyPath: days.Array.data[0].minutes
       value: 5
       objectReference: {fileID: 0}
+    - target: {fileID: 5382837471065264582, guid: 31eeaf70b199ec04a92b4fecea6fd54c, type: 3}
+      propertyPath: days.Array.data[1].minutes
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 5382837471065264582, guid: 31eeaf70b199ec04a92b4fecea6fd54c, type: 3}
+      propertyPath: days.Array.data[2].minutes
+      value: 5
+      objectReference: {fileID: 0}
     - target: {fileID: 5527269210381421207, guid: 31eeaf70b199ec04a92b4fecea6fd54c, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
