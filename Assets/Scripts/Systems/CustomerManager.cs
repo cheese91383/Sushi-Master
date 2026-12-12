@@ -23,6 +23,7 @@ public sealed class CustomerManager : MonoBehaviour
     private float nextArrivalTime;
 
     public int Spawned { get; private set; }
+    public int SelectedDayIndex { get; set; } = -1;
 
     // 這一天來幾位客人。選天數選單在開店前會改這個。
     public int CustomersPerRound
@@ -118,6 +119,10 @@ public sealed class CustomerManager : MonoBehaviour
     private void SpawnCustomer()
     {
         var customer = Instantiate(TakePrefab(), entrance.position, entrance.rotation);
+        if (SelectedDayIndex == 0)
+            customer.SetPatience(90f, 0f);
+        else if (SelectedDayIndex == 1 || SelectedDayIndex == 2)
+            customer.SetPatience(60f, 0.25f);
         customer.order = Order.CreateRandom();
         customer.onPaid.AddListener(RemoveFromQueue);
         customer.onLeftAngry.AddListener(HandlePatienceExpired);
