@@ -16,6 +16,13 @@ public sealed class GameManager : MonoBehaviour
     public Phase State { get; private set; }
     public float TimeLeft { get; private set; }
 
+    // 營業時間（秒）。選天數選單在開店前會改這個。
+    public float DurationSeconds
+    {
+        get => durationSeconds;
+        set => durationSeconds = Mathf.Max(1f, value);
+    }
+
     public event Action OnLevelStart;
     public event Action OnLevelEnd;
 
