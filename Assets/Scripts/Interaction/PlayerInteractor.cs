@@ -69,7 +69,12 @@ public class PlayerInteractor : MonoBehaviour
         if (input == null) return;
         if (input.Grab.WasPressedThisFrame())
         {
+            var pot = Held != null ? Held.GetComponent<Teapot>() : null;
             if (Held == null) TryGrab();
+            else if (pot != null && !pot.CanPutDown)
+            {
+                // 拿著茶壺：還沒倒完一杯不能放下（倒茶是按使用鍵）
+            }
             else if (HoverInteractable != null && Held.GetComponent<Condiment>() != null && HoverInteractable.CanUse(this))
             {
                 // 拿著芥末 / 醬油對準壽司：按拿取鍵也是加上去，不會把調味料放下
@@ -78,7 +83,12 @@ public class PlayerInteractor : MonoBehaviour
             }
             else Drop();
         }
-        if (input.Use.WasPressedThisFrame() && HoverInteractable != null && HoverInteractable.CanUse(this))
+        var heldPot = Held != null ? Held.GetComponent<Teapot>() : null;
+        if (input.Use.WasPressedThisFrame() && heldPot != null && heldPot.TryPour())
+        {
+            // 拿著茶壺對著空茶杯按使用鍵 = 倒茶
+        }
+        else if (input.Use.WasPressedThisFrame() && HoverInteractable != null && HoverInteractable.CanUse(this))
         {
             HoverInteractable.Use(this);
             Used?.Invoke(HoverInteractable);

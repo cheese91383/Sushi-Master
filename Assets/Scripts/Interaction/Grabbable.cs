@@ -104,12 +104,20 @@ public class Grabbable : MonoBehaviour
     }
 
     // 拿著時，物件中心相對於 pivot 的偏移和半高，用來放在桌面上不會陷進去
-    public Bounds GetRenderBounds()
+    public Bounds GetRenderBounds() => GetRenderBoundsExcept(null);
+
+    // 不算 except 底下的東西（例如茶杯裡的茶）、關掉的 Renderer、茶水線這種 LineRenderer
+    public Bounds GetRenderBoundsExcept(Transform except)
     {
-        var rs = GetComponentsInChildren<Renderer>();
-        if (rs.Length == 0) return new Bounds(transform.position, Vector3.one * 0.1f);
-        var b = rs[0].bounds;
-        for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+        bool any = false;
+        var b = new Bounds(transform.position, Vector3.one * 0.1f);
+        foreach (var r in GetComponentsInChildren<Renderer>())
+        {
+            if (!r.enabled || r is LineRenderer || r is TrailRenderer || r is ParticleSystemRenderer) continue;
+            if (except != null && r.transform.IsChildOf(except)) continue;
+            if (!any) { b = r.bounds; any = true; }
+            else b.Encapsulate(r.bounds);
+        }
         return b;
     }
 }

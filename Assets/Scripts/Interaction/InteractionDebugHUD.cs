@@ -56,7 +56,12 @@ public class InteractionDebugHUD : MonoBehaviour
         {
             string target = interactor.TargetSlot != null ? $"放到 {interactor.TargetSlot.slotName}"
                           : interactor.HasSurface ? "放在這裡" : "放開";
-            line1 = $"手上：{interactor.Held.Label}    [左鍵 / F / ✕] {target}";
+            var pot = interactor.Held.GetComponent<Teapot>();
+            if (pot != null)   // 茶壺：旁邊有空杯 = 倒茶；還沒倒過 = 不能放下
+                target = pot.CanPutDown ? target : "";
+            line1 = string.IsNullOrEmpty(target) ? $"手上：{interactor.Held.Label}"
+                                                 : $"手上：{interactor.Held.Label}    [左鍵 / F / ✕] {target}";
+            if (pot != null && !pot.IsPouring && pot.NearCup != null) line2 = "[右鍵 / R / □] 倒茶";
         }
         if (interactor.HoverInteractable != null)
         {
