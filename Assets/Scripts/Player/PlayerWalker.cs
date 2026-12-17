@@ -51,13 +51,14 @@ public class PlayerWalker : MonoBehaviour
         Vector2 look = input.LookStick.ReadValue<Vector2>() * stickTurnSpeed * Time.deltaTime;
         if (Cursor.lockState == CursorLockMode.Locked)
             look += input.LookMouse.ReadValue<Vector2>() * mouseSensitivity;
+        if (input.LookLocked) look = Vector2.zero;   // 教學提示出現時先停住
 
         transform.Rotate(0f, look.x, 0f);
         pitch = Mathf.Clamp(pitch - look.y, -maxPitch, maxPitch);
         if (head != null) head.localRotation = Quaternion.Euler(pitch, 0f, 0f);
 
         // 走路
-        Vector2 m = Vector2.ClampMagnitude(input.Move.ReadValue<Vector2>(), 1f);
+        Vector2 m = input.MoveLocked ? Vector2.zero : Vector2.ClampMagnitude(input.Move.ReadValue<Vector2>(), 1f);
         Vector3 velocity = (transform.right * m.x + transform.forward * m.y) * moveSpeed;
 
         if (cc.isGrounded && verticalSpeed < 0f) verticalSpeed = -1f;   // 貼地

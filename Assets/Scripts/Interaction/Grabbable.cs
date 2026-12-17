@@ -69,6 +69,21 @@ public class Grabbable : MonoBehaviour
         transform.SetPositionAndRotation(homePos, homeRot);
     }
 
+    // 重新開始關卡時用：放回場景一開始的位置（LevelResetter 呼叫）
+    public void ReturnHome()
+    {
+        if (IsHeld) return;
+        if (CurrentSlot != null) CurrentSlot.Release(this);
+        if (!Body.isKinematic)
+        {
+            Body.linearVelocity = Vector3.zero;
+            Body.angularVelocity = Vector3.zero;
+        }
+        Body.isKinematic = true;
+        transform.SetParent(homeParent, true);
+        transform.SetPositionAndRotation(homePos, homeRot);
+    }
+
     // 玩家拿起來：從 Slot 拿出、關掉物理和碰撞（連同放在它上面的東西，例如盤子上的食材）
     public void BeginHold()
     {

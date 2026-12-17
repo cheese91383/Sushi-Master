@@ -30,6 +30,22 @@ public class Dispenser : MonoBehaviour
         current.onGrabbed.AddListener(OnTaken);
     }
 
+    // 這個東西是不是還放在補充位置、沒被拿走（NextStepGuide 用來分辨「飯桶裡的飯」和「拿出來的飯」）
+    public bool IsWaiting(Grabbable g) => g != null && g == current;
+
+    // 重新開始關卡時用：清掉原位那個、馬上補一個新的（LevelResetter 呼叫）
+    public void Restock()
+    {
+        CancelInvoke(nameof(Spawn));
+        if (current != null)
+        {
+            current.onGrabbed.RemoveListener(OnTaken);
+            Destroy(current.gameObject);
+            current = null;
+        }
+        if (template != null) Spawn();
+    }
+
     void OnTaken()
     {
         current.onGrabbed.RemoveListener(OnTaken);

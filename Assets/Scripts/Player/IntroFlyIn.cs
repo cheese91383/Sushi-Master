@@ -33,7 +33,21 @@ public class IntroFlyIn : MonoBehaviour
     {
         if (started || !Ready()) return;
         started = true;
-        StartCoroutine(Fly());
+        StartCoroutine(VrRuntime.Active ? VrArrive() : Fly());
+    }
+
+    // VR：鏡頭不動（自己移動的鏡頭在 VR 裡很容易暈）。
+    // 畫面淡成黑色 → 玩家直接站到終點 → 場景在周圍亮起來。電腦版照舊播 Fly()。
+    IEnumerator VrArrive()
+    {
+        yield return VrFade.To(1f, 0.45f);
+        var end = path[path.Length - 1];
+        transform.SetPositionAndRotation(end.position, end.rotation);
+        yield return null;
+        if (VrHead.Instance != null) VrHead.Instance.Recenter();   // 玩家現在臉朝的方向 = 終點的正前方
+        yield return new WaitForSecondsRealtime(0.2f);
+        onArrived.Invoke();
+        yield return VrFade.To(0f, 1.1f);
     }
 
     bool Ready()
@@ -98,4 +112,4 @@ public class IntroFlyIn : MonoBehaviour
             + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t * t
             + (3f * p1 - p0 - 3f * p2 + p3) * t * t * t);
     }
-}
+}
