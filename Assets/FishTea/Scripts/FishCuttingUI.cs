@@ -27,6 +27,15 @@ public class FishCuttingUI : MonoBehaviour
     [Range(0.6f, 2f)]
     public float screenScale = 1.3f;
 
+    [Tooltip("Screen Overlay：面板放在螢幕右側中間，讓出右上角的營業倒數（試玩時面板擋到時間）。取消勾選 = 回到右上角")]
+    public bool belowTopHud = true;
+
+    [Tooltip("只有玩家走到砧板旁邊（正在切魚）才顯示面板")]
+    public bool onlyNearBoard = true;
+
+    [Tooltip("離砧板多近才算在切魚（公尺，水平距離）")]
+    public float nearBoardDistance = 1.3f;
+
     public int sortingOrder = 20;
 
     [Tooltip("World Space：面板跟著這個物件（空的話跟著切魚系統）")]
@@ -316,7 +325,8 @@ public class FishCuttingUI : MonoBehaviour
         if (cutting == null ||
             !cutting.isActiveAndEnabled ||
             (!cutting.IsPlaying && !cutting.IsCompleted) ||
-            string.IsNullOrEmpty(cutting.CurrentIngredientId))
+            string.IsNullOrEmpty(cutting.CurrentIngredientId) ||
+            (onlyNearBoard && !PlayerNearBoard()))
         {
             return s;
         }
@@ -337,6 +347,16 @@ public class FishCuttingUI : MonoBehaviour
             s.phase = Phase.Start;
 
         return s;
+    }
+
+    bool PlayerNearBoard()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return true;
+        Transform board = cutting.knife != null ? cutting.knife : cutting.transform;
+        Vector3 d = board.position - cam.transform.position;
+        d.y = 0f;
+        return d.magnitude <= nearBoardDistance;
     }
 
     void Refresh()
@@ -504,6 +524,9 @@ public class FishCuttingUI : MonoBehaviour
 
         built = true;
 
+        // VR（Cardboard）：螢幕 UI 看不到，改用浮在砧板上方的 World Space 面板（電腦版不變）
+        if (UnityEngine.XR.XRSettings.isDeviceActive) displayMode = DisplayMode.WorldSpace;
+
         roundSprite = CreateRoundSprite();
         circleSprite = CreateCircleSprite(false);
         ringSprite = CreateCircleSprite(true);
@@ -559,9 +582,13 @@ public class FishCuttingUI : MonoBehaviour
         }
         else
         {
-            panel.anchorMin = panel.anchorMax = new Vector2(1f, 1f);
-            panel.pivot = new Vector2(1f, 1f);
-            panel.anchoredPosition = new Vector2(-screenMargin.x, -screenMargin.y);
+            // 右上角是營業倒數，面板改放右側中間（略偏下），兩個不會疊在一起
+            Vector2 corner = belowTopHud ? new Vector2(1f, 0.5f) : new Vector2(1f, 1f);
+            panel.anchorMin = panel.anchorMax = corner;
+            panel.pivot = corner;
+            panel.anchoredPosition = belowTopHud
+                ? new Vector2(-screenMargin.x, -60f)
+                : new Vector2(-screenMargin.x, -screenMargin.y);
             panel.localScale = Vector3.one * Mathf.Max(0.1f, screenScale);
         }
 

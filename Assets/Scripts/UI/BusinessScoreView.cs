@@ -58,8 +58,10 @@ public sealed class BusinessScoreView : MonoBehaviour
     {
         var camera = viewCamera != null ? viewCamera : Camera.main;
         var phase = businessClock.State;
-        revenuePanel.enabled = camera != null && phase == GameManager.Phase.Open;
-        settlementPanel.enabled = camera != null && phase == GameManager.Phase.Closed;
+        // 營業中有新的 HUD（BusinessHud）時由它顯示營業額
+        revenuePanel.enabled = camera != null && phase == GameManager.Phase.Open && !BusinessHud.Replaces(phase);
+        // 有結算畫面（LevelResultMenu）時由它顯示收入和星星，這裡的打烊面板就不出來
+        settlementPanel.enabled = camera != null && phase == GameManager.Phase.Closed && !LevelResultMenu.Handles(phase);
         if (!revenuePanel.enabled && !settlementPanel.enabled)
             return;
 

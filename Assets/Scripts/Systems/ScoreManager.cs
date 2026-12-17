@@ -7,16 +7,35 @@ public sealed class ScoreManager : MonoBehaviour
     private CustomerManager customers;
     private GameManager businessClock;
 
+    // 打烊時還沒招呼到的客人，每位用壽司基本價算進「最高可能收入」，
+    // 不然時間到只服務 3 位、3 位都完美也會拿 3 顆星
+    private const int UnservedCustomerValue = 150;
+
     public int Earned { get; private set; }
     public int MaxPossible { get; private set; }
+
+    // 算星星用的分母：已離開客人的訂單總價 + 打烊時沒輪到的客人
+    public int PossibleTotal =>
+        MaxPossible + (businessClock != null && businessClock.State == GameManager.Phase.Closed
+            ? customers.UnservedCount * UnservedCustomerValue
+            : 0);
 
     public int Stars
     {
         get
         {
-            float ratio = MaxPossible > 0 ? (float)Earned / MaxPossible : 0f;
-            return ratio >= 0.9f ? 3 : ratio >= 0.6f ? 2 : ratio >= 0.3f ? 1 : 0;
+            int possible = PossibleTotal;
+            float ratio = possible > 0 ? (float)Earned / possible : 0f;
+            for (int stars = 3; stars >= 1; stars--)
+                if (ratio >= RatioForStars(stars)) return stars;
+            return 0;
         }
+    }
+
+    // 拿到幾顆星要達到最高可能收入的幾成（結算畫面的過關條件也用這個）
+    public static float RatioForStars(int stars)
+    {
+        return stars >= 3 ? 0.9f : stars == 2 ? 0.6f : stars == 1 ? 0.3f : 0f;
     }
 
     public event Action ScoreChanged;

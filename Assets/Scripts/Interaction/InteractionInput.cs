@@ -23,6 +23,10 @@ public class InteractionInput : MonoBehaviour
     public InputAction Grab { get; private set; }
     public InputAction Use { get; private set; }
 
+    // 暫時不讓玩家走路 / 轉頭（按鍵還是讀得到）。新手按鍵提示（TutorialPrompts）出現時用。
+    public bool MoveLocked { get; set; }
+    public bool LookLocked { get; set; }
+
     InputAction[] all;
 
     void Awake()

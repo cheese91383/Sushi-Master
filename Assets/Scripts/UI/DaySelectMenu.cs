@@ -321,6 +321,20 @@ public class DaySelectMenu : MonoBehaviour
         return 0;
     }
 
+    // ── 給結算畫面（LevelResultMenu）用：下一關 / 重新開始 ──
+    public int DayCount => days != null ? days.Length : 0;
+
+    public bool IsUnlocked(int day) => days != null && day >= 0 && day < days.Length && days[day].unlocked;
+
+    // 選定某一天並把人數、時間填進關卡（不會開店，開店由呼叫的人決定）
+    public void SelectDay(int day)
+    {
+        if (days == null || day < 0 || day >= days.Length) return;
+        SelectedDay = day;
+        SelectedInfo = days[day];
+        ApplyToLevel(days[day]);
+    }
+
     void ApplyToLevel(DayInfo d)
     {
         if (!applyToLevel || d == null) return;

@@ -16,13 +16,23 @@ public sealed class CustomerManager : MonoBehaviour
     private Transform[] lineSpots;
     [SerializeField, Min(1)] private int customersPerRound = 10;
     [SerializeField, Min(0.1f)] private float secondsBetweenCustomers = 0.75f;
+    [SerializeField, Tooltip("這一天的客人都走了（付錢或生氣離開）就提早打烊，不用等時間到")]
+    private bool endWhenAllCustomersDone = true;
+    [SerializeField, Min(0f), Tooltip("最後一位客人離開櫃檯後，再等幾秒才打烊（讓玩家看到結帳）")]
+    private float endDelayAfterLastCustomer = 1.5f;
 
     private readonly List<Customer> queue = new();
     private readonly List<Customer> leaving = new();
     private readonly List<Customer> prefabBag = new();
     private float nextArrivalTime;
+    private float allDoneSince = -1f;
 
     public int Spawned { get; private set; }
+    // 這一輪：付錢離開（包含做錯 0 元）的人數、等太久生氣離開的人數
+    public int ServedCount { get; private set; }
+    public int LostCount { get; private set; }
+    // 還沒招呼到的客人（時間到時還在排隊或還沒進門）
+    public int UnservedCount => Mathf.Max(0, customersPerRound - ServedCount - LostCount);
     public int SelectedDayIndex { get; set; } = -1;
 
     // 這一天來幾位客人。選天數選單在開店前會改這個。
@@ -81,6 +91,9 @@ public sealed class CustomerManager : MonoBehaviour
     private void BeginRound()
     {
         Spawned = 0;
+        ServedCount = 0;
+        LostCount = 0;
+        allDoneSince = -1f;
         prefabBag.Clear();
         nextArrivalTime = Time.time + secondsBetweenCustomers;
     }
@@ -109,6 +122,23 @@ public sealed class CustomerManager : MonoBehaviour
             if (customer != null)
                 Destroy(customer.gameObject);
         }
+
+        CheckAllCustomersDone();
+    }
+
+    // 這一天的客人全部來過、也都離開櫃檯了 → 提早打烊
+    private void CheckAllCustomersDone()
+    {
+        if (!endWhenAllCustomersDone || Spawned < customersPerRound || queue.Count > 0)
+        {
+            allDoneSince = -1f;
+            return;
+        }
+
+        if (allDoneSince < 0f)
+            allDoneSince = Time.time;
+        else if (Time.time - allDoneSince >= endDelayAfterLastCustomer)
+            businessClock.EndLevel();
     }
 
     public void ServeFront(Quality quality)
@@ -124,7 +154,7 @@ public sealed class CustomerManager : MonoBehaviour
         else if (SelectedDayIndex == 1 || SelectedDayIndex == 2)
             customer.SetPatience(60f, 0.25f);
         customer.order = Order.CreateRandom();
-        customer.onPaid.AddListener(RemoveFromQueue);
+        customer.onPaid.AddListener(HandlePaid);
         customer.onLeftAngry.AddListener(HandlePatienceExpired);
         queue.Add(customer);
         var movement = customer.gameObject.AddComponent<CustomerQueueMovement>();
@@ -135,8 +165,17 @@ public sealed class CustomerManager : MonoBehaviour
         CustomerEnteredQueue?.Invoke(customer);
     }
 
+    private void HandlePaid(Customer customer, int payment)
+    {
+        if (queue.Contains(customer))
+            ServedCount++;
+        RemoveFromQueue(customer, payment);
+    }
+
     private void HandlePatienceExpired(Customer customer)
     {
+        if (queue.Contains(customer))
+            LostCount++;
         RemoveFromQueue(customer, 0);
     }
 
@@ -147,7 +186,7 @@ public sealed class CustomerManager : MonoBehaviour
             return;
 
         queue.RemoveAt(index);
-        customer.onPaid.RemoveListener(RemoveFromQueue);
+        customer.onPaid.RemoveListener(HandlePaid);
         customer.onLeftAngry.RemoveListener(HandlePatienceExpired);
         // Move sideways out of the queue before walking down the exit lane.
         Vector3 laneDirection = Vector3.ProjectOnPlane(exitLane.forward, Vector3.up);

@@ -22,6 +22,7 @@ public sealed class BusinessCountdownView : MonoBehaviour
     private int shownSeconds = -1;
     private GameManager.Phase shownPhase;
     private bool hasDisplay;
+    private bool hiddenByHud;
 
     private bool CanInteract => countdownCanvas.enabled && (hudVisibility == null || hudVisibility.alpha > 0f);
 
@@ -103,6 +104,10 @@ public sealed class BusinessCountdownView : MonoBehaviour
         if (!CanInteract || keyboard == null)
             return;
 
+        // 打烊後由結算畫面（LevelResultMenu）處理「下一關 / 重新開始」，這裡不要搶 Enter
+        if (LevelResultMenu.Handles(gameManager.State))
+            return;
+
         if (businessPrompt != null && gameManager.State != GameManager.Phase.Open
             && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
             OpenBusiness();
@@ -118,6 +123,22 @@ public sealed class BusinessCountdownView : MonoBehaviour
 
     private void LateUpdate()
     {
+        // 營業中有新的 HUD（BusinessHud）時由它顯示時間，這塊看板先藏起來；營業結束再照原樣打開。
+        // 只藏自己打開著的看板，不主動打開（開場時看板是 OpeningSequence 控制的，硬打開會讓 Enter 直接開店）
+        if (gameManager != null)
+        {
+            bool replaced = BusinessHud.Replaces(gameManager.State);
+            if (replaced && countdownCanvas.enabled)
+            {
+                countdownCanvas.enabled = false;
+                hiddenByHud = true;
+            }
+            else if (!replaced && hiddenByHud)
+            {
+                countdownCanvas.enabled = true;
+                hiddenByHud = false;
+            }
+        }
         Refresh();
     }
 
@@ -159,7 +180,7 @@ public sealed class BusinessCountdownView : MonoBehaviour
 
         if (businessPrompt != null)
         {
-            bool canOpen = phase != GameManager.Phase.Open;
+            bool canOpen = phase != GameManager.Phase.Open && !LevelResultMenu.Handles(phase);
             businessPrompt.gameObject.SetActive(canOpen);
             if (canOpen && businessPromptLabel != null)
                 businessPromptLabel.text = phase == GameManager.Phase.Closed

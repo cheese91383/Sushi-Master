@@ -4,6 +4,7 @@ using UnityEngine;
 //   1. 前一張單 → FishCuttingController.EndOrder()（取消沒切完的、清掉托盤上沒拿的魚片）
 //   2. 新的單是壽司、而且配料要切（不是蝦子）→ StartCutting(配料)
 // 同一時間只會有一位客人在櫃檯點餐，所以切魚一次只處理一張單。
+// 砧板上還沒切的整塊魚（FishData.fishBlock）不能拿：試玩時大家會直接拿整塊魚，所以把上面的 Grabbable 關掉。
 // 掛在 FishCuttingController 同一個物件上（「把互動加到目前場景」會自動加）。
 public class CuttingOrderBridge : MonoBehaviour
 {
@@ -20,11 +21,39 @@ public class CuttingOrderBridge : MonoBehaviour
         if (cutting == null) cutting = FindAnyObjectByType<FishCuttingController>();
         if (customers == null) customers = FindAnyObjectByType<CustomerManager>();
         if (cutting != null) cutting.testMode = false;      // 正式場景：照訂單切，不要自己開始測試魚
+        LockFishBlocks();
+        HideModelKnife();
+    }
+
+    // 餐廳模型（Sushi restaurant_v13.fbx）裡砧板上本來就擺了一把刀（物件名 Knife），
+    // 跟切魚用的刀（CuttingKnife）疊在一起很亂，所以遊戲開始時藏起來。模型檔本身不動。
+    void HideModelKnife()
+    {
+        foreach (var t in FindObjectsByType<Transform>(FindObjectsInactive.Exclude))
+        {
+            if (t.name != "Knife") continue;
+            if (cutting != null && cutting.knife != null && (t == cutting.knife || t.IsChildOf(cutting.knife) || cutting.knife.IsChildOf(t)))
+                continue;
+            t.gameObject.SetActive(false);
+        }
+    }
+
+    // 整塊魚只能切、不能拿（準心也不會出現「拿起 鮭魚肉塊」）
+    void LockFishBlocks()
+    {
+        if (cutting == null || cutting.fishTypes == null) return;
+        foreach (var fish in cutting.fishTypes)
+        {
+            if (fish == null || fish.fishBlock == null) continue;
+            foreach (var g in fish.fishBlock.GetComponentsInChildren<Grabbable>(true))
+                if (g.enabled) g.enabled = false;
+        }
     }
 
     void Update()
     {
         if (cutting == null || customers == null) return;
+        LockFishBlocks();
         var active = customers.ActiveCustomer;
         if (active == current) return;
 
