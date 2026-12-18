@@ -25,8 +25,16 @@ public class IntroFlyIn : MonoBehaviour
 
     void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame)
-            StartFly();
+        // 標題畫面：Enter、手把的 × / ○ / OPTIONS（有些 Android 手機會把 × 認成 ○），或點一下手機螢幕（Cardboard 紙盒的按鈕）
+        if (started) return;
+        var kb = Keyboard.current;
+        bool pressed = kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame);
+        foreach (var pad in Gamepad.all)
+            if (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame)
+                pressed = true;
+        var touch = Touchscreen.current;
+        if (touch != null && touch.primaryTouch.press.wasPressedThisFrame) pressed = true;
+        if (pressed) StartFly();
     }
 
     public void StartFly()

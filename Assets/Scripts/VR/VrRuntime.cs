@@ -45,6 +45,7 @@ public class VrRuntime : MonoBehaviour
             phoneReady = true;
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            Cursor.visible = false;   // PS4 手把的觸控板會被手機當成滑鼠，藏起游標
             Cardboard.FirstRun();
         }
         if (!sceneReady)

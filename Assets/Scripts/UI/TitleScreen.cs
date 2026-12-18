@@ -20,6 +20,7 @@ public class TitleScreen : MonoBehaviour
         group = GetComponent<CanvasGroup>();
         if (group == null) group = gameObject.AddComponent<CanvasGroup>();
         group.alpha = 0f;
+        PressPrompt.Attach(prompt, null, "PressPrompt/StartPad");   // 接手把時換成 Press × to Start
     }
 
     void Update()
@@ -41,8 +42,9 @@ public class TitleScreen : MonoBehaviour
     {
         var kb = Keyboard.current;
         if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) return true;
-        var pad = Gamepad.current;
-        return pad != null && pad.buttonSouth.wasPressedThisFrame;   // 手把的 A 鍵
+        foreach (var pad in Gamepad.all)
+            if (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame) return true;   // × / OPTIONS
+        return false;
     }
 
     IEnumerator Leave()

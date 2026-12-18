@@ -27,8 +27,8 @@ public sealed class BusinessHudPlacement : MonoBehaviour
             return;
 
         float distance = Mathf.Max(viewDistance, camera.nearClipPlane + 0.05f);
-        var bottomLeft = camera.ViewportToWorldPoint(new Vector3(0f, 0f, distance));
-        var topRight = camera.ViewportToWorldPoint(new Vector3(1f, 1f, distance));
+        var bottomLeft = HeadLockedPanel.ViewportToWorld(camera, new Vector3(0f, 0f, distance));
+        var topRight = HeadLockedPanel.ViewportToWorld(camera, new Vector3(1f, 1f, distance));
         var diagonal = topRight - bottomLeft;
         float worldWidth = Vector3.Dot(diagonal, camera.transform.right);
         float worldHeight = Vector3.Dot(diagonal, camera.transform.up);
@@ -39,11 +39,11 @@ public sealed class BusinessHudPlacement : MonoBehaviour
             1f - ViewportMargin.y - size.y * scale / (2f * worldHeight),
             distance);
 
-        hudRect.SetPositionAndRotation(camera.ViewportToWorldPoint(center), camera.transform.rotation);
+        hudRect.SetPositionAndRotation(HeadLockedPanel.ViewportToWorld(camera, center), camera.transform.rotation);
         float parentScale = hudRect.parent == null ? 1f : hudRect.parent.lossyScale.x;
         hudRect.localScale = Vector3.one * (scale / parentScale);
 
         if (businessPrompt != null && businessPrompt.gameObject.activeSelf)
-            businessPrompt.position = camera.ViewportToWorldPoint(new Vector3(0.5f, 0.09f, distance));
+            businessPrompt.position = HeadLockedPanel.ViewportToWorld(camera, new Vector3(0.5f, 0.09f, distance));
     }
 }

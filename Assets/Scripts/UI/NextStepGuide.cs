@@ -418,7 +418,7 @@ public class NextStepGuide : MonoBehaviour
     // 目標不在畫面裡：畫面邊緣出現箭頭指向它
     void PlaceEdgeArrow(Camera cam, Vector3 top)
     {
-        Vector3 vp = cam.WorldToViewportPoint(top);
+        Vector3 vp = HeadLockedPanel.WorldToViewport(cam, top);
         bool behind = vp.z < 0f;
         bool onScreen = !behind && vp.x > 0.05f && vp.x < 0.95f && vp.y > 0.05f && vp.y < 0.95f;
         edge.Visible = !onScreen;
@@ -436,7 +436,7 @@ public class NextStepGuide : MonoBehaviour
         if (HudPanel.UseOverlay)
             edge.Root.anchoredPosition = new Vector2(pos.x * Screen.width, pos.y * Screen.height);
         else
-            edge.Canvas.transform.position = cam.ViewportToWorldPoint(new Vector3(pos.x, pos.y, viewDistance));
+            edge.Canvas.transform.position = HeadLockedPanel.ViewportToWorld(cam, new Vector3(pos.x, pos.y, viewDistance));
         edgeArrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f);
     }
 }

@@ -94,8 +94,8 @@ public sealed class BusinessScoreView : MonoBehaviour
             canvas.worldCamera = camera;
 
         float distance = Mathf.Max(viewDistance, camera.nearClipPlane + 0.05f);
-        var bottomLeft = camera.ViewportToWorldPoint(new Vector3(0f, 0f, distance));
-        var topRight = camera.ViewportToWorldPoint(new Vector3(1f, 1f, distance));
+        var bottomLeft = HeadLockedPanel.ViewportToWorld(camera, new Vector3(0f, 0f, distance));
+        var topRight = HeadLockedPanel.ViewportToWorld(camera, new Vector3(1f, 1f, distance));
         Vector3 diagonal = topRight - bottomLeft;
         float worldWidth = Vector3.Dot(diagonal, camera.transform.right);
         float worldHeight = Vector3.Dot(diagonal, camera.transform.up);
@@ -106,7 +106,7 @@ public sealed class BusinessScoreView : MonoBehaviour
             ? new Vector2(TopLeftMargin.x + size.x * scale / (2f * worldWidth),
                           1f - TopLeftMargin.y - size.y * scale / (2f * worldHeight))
             : new Vector2(0.5f, 0.56f);
-        panel.SetPositionAndRotation(camera.ViewportToWorldPoint(new Vector3(center.x, center.y, distance)), camera.transform.rotation);
+        panel.SetPositionAndRotation(HeadLockedPanel.ViewportToWorld(camera, new Vector3(center.x, center.y, distance)), camera.transform.rotation);
         panel.localScale = Vector3.one * (scale / transform.lossyScale.x);
     }
 

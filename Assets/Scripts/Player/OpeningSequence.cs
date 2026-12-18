@@ -43,6 +43,10 @@ public class OpeningSequence : MonoBehaviour
         }
         Show(walkHint, false);
         Show(enterHint, false);
+
+        // 「Press Enter to Open」換成跟標題一樣的圖（Enter 在奶油色框裡），接手把時變成 ×
+        if (enterHint != null)
+            PressPrompt.ReplaceText(enterHint.GetComponentInChildren<UnityEngine.UI.Text>(true), "PressPrompt/OpenKey", "PressPrompt/OpenPad");
     }
 
     void OnEnable()  { if (intro != null) intro.onArrived.AddListener(Begin); }
@@ -117,8 +121,9 @@ public class OpeningSequence : MonoBehaviour
     {
         var kb = Keyboard.current;
         if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) return true;
-        var pad = Gamepad.current;
-        return pad != null && pad.buttonSouth.wasPressedThisFrame;
+        foreach (var pad in Gamepad.all)
+            if (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame) return true;   // × / OPTIONS
+        return false;
     }
 
     // 關掉走路／轉頭／抓東西的輸入，讓玩家停在原地

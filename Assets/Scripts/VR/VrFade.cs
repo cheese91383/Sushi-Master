@@ -7,17 +7,19 @@ using UnityEngine.UI;
 public static class VrFade
 {
     static Image curtain;
+    static Canvas curtainCanvas;   // 直接記住畫布：畫布關掉時 Image.canvas 會變成 null
 
     static Image Curtain()
     {
         var cam = Camera.main;
         if (curtain != null)
         {
-            if (cam != null && curtain.canvas.transform.parent != cam.transform) Attach(curtain.canvas.transform, cam.transform);
+            if (cam != null && curtainCanvas.transform.parent != cam.transform) Attach(curtainCanvas.transform, cam.transform);
             return curtain;
         }
         var go = new GameObject("VR Fade", typeof(RectTransform), typeof(Canvas));
         var canvas = go.GetComponent<Canvas>();
+        curtainCanvas = canvas;
         canvas.renderMode = RenderMode.WorldSpace;
         var rect = (RectTransform)go.transform;
         rect.sizeDelta = new Vector2(100f, 100f);
@@ -42,13 +44,13 @@ public static class VrFade
         rect.localScale = Vector3.one * 0.02f;   // 100 單位 × 0.02 = 2m 寬，0.15m 前面，整個視野都蓋住
     }
 
-    public static bool IsBlack => curtain != null && curtain.canvas.enabled && curtain.color.a > 0.99f;
+    public static bool IsBlack => curtain != null && curtainCanvas.enabled && curtain.color.a > 0.99f;
 
     // 漸變到 alpha（1 = 全黑、0 = 看得到），用不受暫停影響的時間
     public static IEnumerator To(float alpha, float seconds)
     {
         var img = Curtain();
-        img.canvas.enabled = true;
+        curtainCanvas.enabled = true;
         float from = img.color.a;
         for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
         {
@@ -56,6 +58,6 @@ public static class VrFade
             yield return null;
         }
         img.color = new Color(0f, 0f, 0f, alpha);
-        if (alpha <= 0f) img.canvas.enabled = false;
+        if (alpha <= 0f) curtainCanvas.enabled = false;
     }
 }
