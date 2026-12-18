@@ -99,7 +99,9 @@ public sealed class CustomerOrderBoard : MonoBehaviour
         float scale = visibleDistance / distance;
         var visiblePosition = camera.transform.position + forward * scale;
         // World Space Canvas text faces local -Z.
-        board.transform.SetPositionAndRotation(visiblePosition, Quaternion.LookRotation(forward, camera.transform.up));
+        // VR：用世界的「上」，不然歪頭時看板會跟著歪（電腦版照舊用鏡頭的上）
+        var up = VrRuntime.Active ? Vector3.up : camera.transform.up;
+        board.transform.SetPositionAndRotation(visiblePosition, Quaternion.LookRotation(forward, up));
         board.transform.localScale = Vector3.one * (worldScale * scale);
         if (board.worldCamera != camera)
             board.worldCamera = camera;

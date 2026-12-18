@@ -11,7 +11,8 @@ using UnityEngine.XR;
 //
 // 不用 XR Origin / Tracked Pose Driver：所有玩家程式（ChefControls、PlayerInteractor…）都在 Main Camera 上，
 // 改成父子結構要動到場景和很多程式，這樣做電腦版完全不受影響。
-[DefaultExecutionOrder(10000)]
+// 很早就更新（Update，順序 -500）：之後所有程式（看板、HUD、準心）在同一幀都拿到最新的頭部方向，不會慢一拍晃動
+[DefaultExecutionOrder(-500)]
 public class VrHead : MonoBehaviour
 {
     public static VrHead Instance { get; private set; }
@@ -32,16 +33,14 @@ public class VrHead : MonoBehaviour
         Instance = this;
         BodyYaw = transform.eulerAngles.y;
         hasWritten = false;
-        Application.onBeforeRender += Apply;
     }
 
     void OnDisable()
     {
-        Application.onBeforeRender -= Apply;
         if (Instance == this) Instance = null;
     }
 
-    void LateUpdate()
+    void Update()
     {
         var pad = Gamepad.current;
         if (pad != null && pad.rightStickButton.wasPressedThisFrame) Recenter();

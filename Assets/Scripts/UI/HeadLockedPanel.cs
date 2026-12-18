@@ -14,8 +14,8 @@ internal static class HeadLockedPanel
         if (canvas.worldCamera != camera) canvas.worldCamera = camera;
 
         distance = Mathf.Max(distance, camera.nearClipPlane + 0.05f);
-        Vector3 bottomLeft = camera.ViewportToWorldPoint(new Vector3(0f, 0f, distance));
-        Vector3 topRight = camera.ViewportToWorldPoint(new Vector3(1f, 1f, distance));
+        Vector3 bottomLeft = ViewportToWorld(camera, new Vector3(0f, 0f, distance));
+        Vector3 topRight = ViewportToWorld(camera, new Vector3(1f, 1f, distance));
         Vector3 diagonal = topRight - bottomLeft;
         float worldWidth = Vector3.Dot(diagonal, camera.transform.right);
         float worldHeight = Vector3.Dot(diagonal, camera.transform.up);
@@ -30,9 +30,35 @@ internal static class HeadLockedPanel
         float x = Axis(anchor.x, margin.x, halfW);
         float y = Axis(anchor.y, margin.y, halfH);
 
-        rect.SetPositionAndRotation(camera.ViewportToWorldPoint(new Vector3(x, y, distance)), camera.transform.rotation);
+        rect.SetPositionAndRotation(ViewportToWorld(camera, new Vector3(x, y, distance)), camera.transform.rotation);
         float parentScale = rect.parent == null ? 1f : rect.parent.lossyScale.x;
         rect.localScale = Vector3.one * (scale / parentScale);
+    }
+
+    // VR（Cardboard）可以舒服看到的範圍（度）。鏡頭本身的 Viewport 在 VR 裡是「兩隻眼睛合起來」的超寬畫面，
+    // 直接用的話角落的 HUD 會跑到鏡片外面看不到，所以 VR 時改用這個虛擬的視野來算位置。
+    public static float VrViewWidthDegrees = 58f;
+    public static float VrViewHeightDegrees = 50f;
+
+    // 跟 Camera.ViewportToWorldPoint 一樣（x、y 是 0~1 的視野比例，z 是距離），VR 時用上面的虛擬視野
+    public static Vector3 ViewportToWorld(Camera camera, Vector3 vp)
+    {
+        if (!UnityEngine.XR.XRSettings.isDeviceActive) return camera.ViewportToWorldPoint(vp);
+        float w = Mathf.Tan(VrViewWidthDegrees * 0.5f * Mathf.Deg2Rad) * 2f;
+        float h = Mathf.Tan(VrViewHeightDegrees * 0.5f * Mathf.Deg2Rad) * 2f;
+        var local = new Vector3((vp.x - 0.5f) * w * vp.z, (vp.y - 0.5f) * h * vp.z, vp.z);
+        return camera.transform.position + camera.transform.rotation * local;
+    }
+
+    // 跟 Camera.WorldToViewportPoint 一樣，VR 時用上面的虛擬視野
+    public static Vector3 WorldToViewport(Camera camera, Vector3 world)
+    {
+        if (!UnityEngine.XR.XRSettings.isDeviceActive) return camera.WorldToViewportPoint(world);
+        var local = Quaternion.Inverse(camera.transform.rotation) * (world - camera.transform.position);
+        float w = Mathf.Tan(VrViewWidthDegrees * 0.5f * Mathf.Deg2Rad) * 2f;
+        float h = Mathf.Tan(VrViewHeightDegrees * 0.5f * Mathf.Deg2Rad) * 2f;
+        float z = Mathf.Abs(local.z) < 0.0001f ? 0.0001f : local.z;
+        return new Vector3(local.x / (w * z) + 0.5f, local.y / (h * z) + 0.5f, local.z);
     }
 
     static float Axis(float anchor, float margin, float half)
@@ -79,6 +105,7 @@ internal sealed class HudPanel
     public readonly RectTransform Root;
     readonly bool overlay;
     readonly Vector2 size;
+    bool drawnOnTop;
 
     public static bool UseOverlay => !UnityEngine.XR.XRSettings.isDeviceActive;
 
@@ -120,6 +147,7 @@ internal sealed class HudPanel
     {
         if (!overlay)
         {
+            if (!drawnOnTop) { drawnOnTop = true; VrUi.DrawOnTop(Canvas.gameObject); }   // VR：靠近牆壁、櫃台也不會被擋住
             HeadLockedPanel.Place(Canvas, camera, anchor, margin, viewSize, distance);
             return;
         }
