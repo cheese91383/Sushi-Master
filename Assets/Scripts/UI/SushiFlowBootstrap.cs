@@ -5,6 +5,7 @@ using UnityEngine.SceneManagement;
 //   有 GameManager      → 同一個物件加 LevelResetter（重新開始時整理料理台）、LevelResultMenu（結算／下一關／重新開始）、BusinessHud（營業中的營業額和計時器）
 //   有 PlayerInteractor → 加一個 ControlsGuide（左下角小提示）、TutorialPrompts（第一次要按某個鍵時浮出手把／鍵盤提示）和 SettingsMenu（Esc / OPTIONS 設定）
 //   兩個都有           → 加一個 NextStepGuide（依點單提示下一步、標示要走去哪）
+//   有 OrderManager 或 ServeCounter → 加一個 FoodEffects（出餐成功冒星星、倒好的茶冒熱氣）
 // 場景裡已經手動掛了（不管有沒有勾選）就不會再加；想在某個場景關掉，就手動掛一個然後取消勾選。
 static class SushiFlowBootstrap
 {
@@ -48,5 +49,9 @@ static class SushiFlowBootstrap
         if (game != null && Object.FindAnyObjectByType<PlayerInteractor>() != null
             && Object.FindAnyObjectByType<NextStepGuide>(FindObjectsInactive.Include) == null)
             new GameObject("Next Step Guide (auto)").AddComponent<NextStepGuide>();
+
+        if ((Object.FindAnyObjectByType<OrderManager>() != null || Object.FindAnyObjectByType<ServeCounter>() != null)
+            && Object.FindAnyObjectByType<FoodEffects>(FindObjectsInactive.Include) == null)
+            new GameObject("Food Effects (auto)").AddComponent<FoodEffects>();
     }
 }
