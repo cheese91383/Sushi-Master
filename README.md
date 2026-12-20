@@ -1,5 +1,7 @@
 # 🍣 Sushi Master
 
+![Sushi Master 標題畫面](docs/screenshots/01_title.jpg)
+
 一款用 Unity 製作的第一人稱壽司店經營遊戲。玩家扮演壽司師傅，站在 ㄇ 字型吧台裡，在營業時間內幫客人切魚、捏壽司、倒茶並出餐，賺到足夠的營業額就能過關。
 
 遊戲同時支援 **電腦版（鍵盤滑鼠 / PS4 手把）** 和 **Google Cardboard VR 版（Android 手機 + 藍牙手把）**，兩者共用同一個專案。
@@ -19,6 +21,33 @@
 壽司口味：鮭魚、鮪魚、花枝、玉子燒、鰻魚、甜蝦（甜蝦不用切，直接從魚盤拿）。
 
 第一天會有情境式按鍵教學：第一次需要某個動作時，畫面會浮出對應按鍵的提示，按下去就消失；地上的箭頭和金色 ▼ 標記會指出下一步要去哪裡。
+
+---
+
+## 遊戲截圖
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/02_day_select.jpg" alt="選擇天數"><br><sub>選擇天數：DAY 1～3，過關才會解鎖下一天</sub></td>
+    <td width="50%"><img src="docs/screenshots/03_customers_orders.jpg" alt="客人與點單"><br><sub>客人入座，頭上顯示點單</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/04_fish_cutting.jpg" alt="切魚"><br><sub>切魚小遊戲：對準黃色切割線下刀</sub></td>
+    <td><img src="docs/screenshots/05_tea.jpg" alt="倒茶"><br><sub>拿茶壺倒茶，倒好的茶會冒熱氣</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/06_tutorial_prompt.jpg" alt="按鍵教學提示"><br><sub>按鍵教學：第一次需要時才出現，按下就消失</sub></td>
+    <td><img src="docs/screenshots/07_next_step_guide.jpg" alt="下一步指引"><br><sub>下一步指引：金色 ▼ 標記與地上箭頭</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/08_result_pass.jpg" alt="結算卡"><br><sub>結算卡：依營業額給星星，1 星過關</sub></td>
+    <td><img src="docs/screenshots/09_pause_menu.jpg" alt="暫停選單"><br><sub>暫停選單（電腦版側欄）</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/10_vr_menu.jpg" alt="VR 選單"><br><sub>VR 版暫停選單：弧形卡片（設計預覽圖）</sub></td>
+    <td></td>
+  </tr>
+</table>
 
 ---
 
@@ -74,6 +103,7 @@ VR 模式是根據「有沒有啟動 XR 裝置」自動切換的：遊戲內所�
 ## 專案結構
 
 ```
+docs/screenshots/       README 用的遊戲截圖
 Assets/
 ├── Scenes/
 │   ├── SampleScene.unity          主場景（正式遊戲）
